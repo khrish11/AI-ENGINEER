@@ -37,10 +37,10 @@ export default function PracticePage() {
   return (
     <PageLayout>
       <div className="container mx-auto px-4 md:px-6 py-6 md:py-8 space-y-6 max-w-4xl">
-        <header className="pb-4 border-b border-border">
-          <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-3xl font-bold tracking-tight text-foreground">Practice Checkpoints</h1>
-            <Badge variant="default">Assessments</Badge>
+        <header className="pb-5 border-b border-border">
+          <div className="flex items-center gap-2.5 mb-1.5">
+            <h1 className="text-4xl font-semibold leading-tight tracking-[-0.055em] text-foreground">Practice Checkpoints</h1>
+            <Badge variant="secondary">Assessments</Badge>
           </div>
           <p className="text-sm text-muted-foreground max-w-2xl">
             Phase checkpoints mix single choice, multiple choice, ordering, true/false, and

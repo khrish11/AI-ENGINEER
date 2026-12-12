@@ -67,10 +67,10 @@ export function CodeViewer({ files }: CodeViewerProps) {
       </div>
 
       {/* Code Viewer Panel */}
-      <div className="rounded-xl border border-border bg-[#0d1117] text-slate-100 shadow-lg overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-2.5 bg-[#161b22] border-b border-border/40 text-xs text-muted-foreground font-mono">
+      <div className="rounded-lg border border-border bg-[#161512] text-[#f2ede2] overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-2.5 bg-[#1e1c18] border-b border-border/60 text-xs text-[#b8b0a0] font-mono">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-slate-200">
+            <span className="font-semibold text-[#f2ede2]">
               {activeFile.relativePath || activeFile.filename}
             </span>
             <Badge variant="muted" className="text-[10px]">
@@ -80,13 +80,13 @@ export function CodeViewer({ files }: CodeViewerProps) {
 
           <button
             onClick={handleCopy}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-800/80 hover:bg-slate-700 text-slate-200 transition-colors"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#2a2722] hover:bg-[#38342d] text-[#f2ede2] transition-colors"
             aria-label="Copy code"
           >
             {copied ? (
               <>
-                <Check className="h-3.5 w-3.5 text-status-success" />
-                <span className="text-[11px] text-status-success">Copied</span>
+                <Check className="h-3.5 w-3.5 text-[#70d8a7]" />
+                <span className="text-[11px] text-[#70d8a7]">Copied</span>
               </>
             ) : (
               <>

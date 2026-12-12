@@ -88,40 +88,45 @@ export function LessonProgressControls({
   return (
     <div
       data-progress-hydrated={ready ? "true" : undefined}
-      className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border"
+      className="flex flex-col gap-3"
     >
       {!loading && !authStatus.authenticated && (
-        <div className="w-full flex items-center gap-2 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-500 text-xs mb-2">
-          <LogIn className="w-4 h-4" />
-          <span>Sign in to save your progress. Guest mode is read-only.</span>
-          <Link href="/settings" className="text-amber-500 underline font-medium">
+        <div className="w-full flex flex-col gap-1.5 p-3 rounded-[var(--radius-control)] bg-surface border border-action/40 text-foreground text-xs">
+          <div className="flex items-center gap-2 font-medium">
+            <LogIn className="w-3.5 h-3.5 text-action shrink-0" />
+            <span>Guest mode is read-only</span>
+          </div>
+          <p className="text-muted-foreground">Sign in to save lesson progress across devices.</p>
+          <Link href="/settings" className="text-action underline underline-offset-4 font-medium w-fit">
             Sign in with Google
           </Link>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge
-          data-testid="lesson-status"
-          variant={
-            progress?.status === "completed" || progress?.status === "mastered"
-              ? "success"
-              : progress?.status === "in_progress"
-                ? "default"
-                : "secondary"
-          }
-        >
-          {lessonStatusLabel(progress?.status ?? "not_started")}
-        </Badge>
-        {progress?.needsReview && <Badge variant="warning">Needs review</Badge>}
+      <div className="flex flex-wrap xl:flex-col items-stretch gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 pb-1">
+          <Badge
+            data-testid="lesson-status"
+            variant={
+              progress?.status === "completed" || progress?.status === "mastered"
+                ? "success"
+                : progress?.status === "in_progress"
+                  ? "default"
+                  : "secondary"
+            }
+          >
+            {lessonStatusLabel(progress?.status ?? "not_started")}
+          </Badge>
+          {progress?.needsReview && <Badge variant="warning">Needs review</Badge>}
+        </div>
         <Button
           data-testid="mark-reading-complete"
           type="button"
           onClick={() => handleProgressAction(() => void markReadingComplete())}
           variant={progress?.readingComplete ? "secondary" : "outline"}
           size="sm"
-          className="gap-1"
+          className="justify-start gap-1.5"
         >
-          <BookOpen className="w-3 h-3" />
+          <BookOpen className="w-3.5 h-3.5" />
           {progress?.readingComplete ? "Reading complete" : "Mark reading complete"}
         </Button>
         {evaluation?.canMarkComplete && progress?.status !== "completed" && progress?.status !== "mastered" && (
@@ -129,9 +134,10 @@ export function LessonProgressControls({
             data-testid="mark-lesson-complete"
             type="button"
             size="sm"
+            className="justify-start gap-1.5"
             onClick={() => handleProgressAction(() => void upsert({ status: "completed" }))}
           >
-            <CheckCircle2 className="w-3 h-3" /> Mark complete
+            <CheckCircle2 className="w-3.5 h-3.5" /> Mark complete
           </Button>
         )}
         {availability.hasResources && !progress?.requiredResourcesComplete && (
@@ -140,10 +146,10 @@ export function LessonProgressControls({
             type="button"
             size="sm"
             variant="outline"
-            className="gap-1"
+            className="justify-start gap-1.5"
             onClick={() => handleProgressAction(() => void upsert({ requiredResourcesComplete: true }))}
           >
-            <Library className="w-3 h-3" /> Resources complete
+            <Library className="w-3.5 h-3.5" /> Resources complete
           </Button>
         )}
         {availability.hasQuiz && !progress?.practiceComplete && (
@@ -152,10 +158,10 @@ export function LessonProgressControls({
             type="button"
             size="sm"
             variant="outline"
-            className="gap-1"
+            className="justify-start gap-1.5"
             onClick={() => handleProgressAction(() => void upsert({ practiceComplete: true }))}
           >
-            <HelpCircle className="w-3 h-3" /> Practice complete
+            <HelpCircle className="w-3.5 h-3.5" /> Practice complete
           </Button>
         )}
         {availability.hasProject && !progress?.projectComplete && (
@@ -164,53 +170,55 @@ export function LessonProgressControls({
             type="button"
             size="sm"
             variant="outline"
-            className="gap-1"
+            className="justify-start gap-1.5"
             onClick={() => handleProgressAction(() => void upsert({ projectComplete: true }))}
           >
-            <FolderKanban className="w-3 h-3" /> Project complete
+            <FolderKanban className="w-3.5 h-3.5" /> Project complete
           </Button>
         )}
-        <Button
-          data-testid="toggle-needs-review"
-          type="button"
-          size="sm"
-          variant="ghost"
-          className="gap-1"
-          onClick={() => handleProgressAction(() => void upsert({ needsReview: !progress?.needsReview }))}
-        >
-          {progress?.needsReview ? (
-            <Star className="w-3 h-3 text-amber-400" />
-          ) : (
-            <Circle className="w-3 h-3" />
-          )}
-          {progress?.needsReview ? "In review queue" : "Review later"}
-        </Button>
-        <Button
-          data-testid="bookmark-lesson"
-          type="button"
-          onClick={() =>
-            handleProgressAction(() =>
-              void toggleBookmark({
-                lessonId,
-                resourceId: null,
-                projectId: null,
-                targetType: "lesson",
-                title,
-                href,
-                note: null,
-              })
-            )
-          }
-          variant={bookmarked ? "default" : "outline"}
-          size="sm"
-          className="gap-1"
-        >
-          {bookmarked ? <BookmarkCheck className="w-3 h-3" /> : <Bookmark className="w-3 h-3" />}
-          {bookmarked ? "Bookmarked" : "Bookmark"}
-        </Button>
+        <div className="flex flex-wrap xl:flex-col gap-1.5 pt-2 border-t border-border">
+          <Button
+            data-testid="toggle-needs-review"
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="justify-start gap-1.5"
+            onClick={() => handleProgressAction(() => void upsert({ needsReview: !progress?.needsReview }))}
+          >
+            {progress?.needsReview ? (
+              <Star className="w-3.5 h-3.5 text-action" />
+            ) : (
+              <Circle className="w-3.5 h-3.5" />
+            )}
+            {progress?.needsReview ? "In review queue" : "Review later"}
+          </Button>
+          <Button
+            data-testid="bookmark-lesson"
+            type="button"
+            onClick={() =>
+              handleProgressAction(() =>
+                void toggleBookmark({
+                  lessonId,
+                  resourceId: null,
+                  projectId: null,
+                  targetType: "lesson",
+                  title,
+                  href,
+                  note: null,
+                })
+              )
+            }
+            variant={bookmarked ? "default" : "outline"}
+            size="sm"
+            className="justify-start gap-1.5"
+          >
+            {bookmarked ? <BookmarkCheck className="w-3.5 h-3.5" /> : <Bookmark className="w-3.5 h-3.5" />}
+            {bookmarked ? "Bookmarked" : "Bookmark"}
+          </Button>
+        </div>
       </div>
-      <Link href={`/curriculum/${phaseSlug}`}>
-        <Button variant="ghost" size="sm" type="button">
+      <Link href={`/curriculum/${phaseSlug}`} className="pt-2 border-t border-border">
+        <Button variant="ghost" size="sm" type="button" className="w-full justify-start">
           Back to phase
         </Button>
       </Link>

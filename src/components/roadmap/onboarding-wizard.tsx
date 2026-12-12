@@ -551,7 +551,7 @@ export function OnboardingWizard() {
               <label className="flex items-start gap-2 text-sm text-foreground">
                 <input
                   type="checkbox"
-                  className="mt-1 accent-cyan-500"
+                  className="mt-1 accent-[rgb(var(--action))]"
                   checked={includeOptional}
                   onChange={(event) => setIncludeOptional(event.target.checked)}
                 />
@@ -579,7 +579,7 @@ export function OnboardingWizard() {
                 <div className="space-y-4">
                   {skillsByGroup.map(({ group, skills }) => (
                     <div key={group.id}>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
+                      <p className="text-xs font-semibold text-muted-foreground mb-1.5">
                         {group.name}
                       </p>
                       <div className="flex flex-wrap gap-1.5">
@@ -725,7 +725,7 @@ export function OnboardingWizard() {
                         <label className="flex cursor-pointer gap-3">
                           <input
                             type="checkbox"
-                            className="mt-0.5 accent-cyan-500"
+                            className="mt-0.5 accent-[rgb(var(--action))]"
                             checked={selectedProductIds.includes(item.occurrenceId)}
                             onChange={() => toggleSelection(item.occurrenceId, setSelectedProductIds)}
                           />
@@ -759,7 +759,7 @@ export function OnboardingWizard() {
                       <label className="flex cursor-pointer gap-3">
                         <input
                           type="checkbox"
-                          className="mt-0.5 accent-cyan-500"
+                          className="mt-0.5 accent-[rgb(var(--action))]"
                           checked={selectedTrackIds.includes(track.id)}
                           onChange={() => toggleSelection(track.id, setSelectedTrackIds)}
                         />

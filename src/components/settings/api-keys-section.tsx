@@ -343,7 +343,7 @@ export function ApiKeysSection() {
                     {copied === testId ? "Copied" : "Copy"}
                   </Button>
                 </div>
-                <pre className="p-3 text-[11px] font-mono text-foreground overflow-x-auto whitespace-pre">
+                <pre tabIndex={0} aria-label={`${label} command`} className="p-3 text-[11px] font-mono text-foreground overflow-x-auto whitespace-pre">
                   {cmd}
                 </pre>
               </div>

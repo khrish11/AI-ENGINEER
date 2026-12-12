@@ -19,7 +19,7 @@ import { useAllProjectEvidence } from "@/hooks/useProjectEvidence";
 import { filterProjects, projectCatalog } from "@/lib/projects/catalog";
 import type { ProjectDefinition, ProjectLevel } from "@/lib/projects/schema";
 import { auditPrerequisites } from "@/lib/projects/completion";
-import { ArrowRight, Clock, FolderKanban, Search } from "lucide-react";
+import { Clock, FolderKanban } from "lucide-react";
 
 const LEVELS: ProjectLevel[] = ["beginner", "intermediate", "advanced", "capstone"];
 
@@ -75,11 +75,11 @@ export default function ProjectsPage() {
   return (
     <PageLayout>
       <div className="container mx-auto px-4 md:px-6 py-6 md:py-8 space-y-8 max-w-7xl">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-border">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-border">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <h1 className="text-3xl font-bold tracking-tight text-foreground">Project Studio</h1>
-              <Badge variant="default">Proof-of-Work</Badge>
+            <div className="flex items-center gap-2.5 mb-1.5">
+              <h1 className="text-4xl font-semibold leading-tight tracking-[-0.055em] text-foreground">Project Studio</h1>
+              <Badge variant="secondary">Proof-of-Work</Badge>
             </div>
             <p className="text-sm text-muted-foreground max-w-2xl">
               Structured engineering projects with milestones, deliverables, evidence, and
@@ -173,23 +173,135 @@ export default function ProjectsPage() {
           {filtered.length} of {projectCatalog.length} projects
         </p>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filtered.map((project) => (
-            <ProjectCard
-              key={project.id}
-              project={project}
-              status={progressByProject.get(project.id) ?? "not_started"}
-              prereqMissing={auditPrerequisites(project, completedProjectIds).missing}
-            />
-          ))}
-          {filtered.length === 0 && (
-            <Card variant="surface" className="md:col-span-2 lg:col-span-3 text-center p-10 border-dashed">
-              <FolderKanban className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-              <h3 className="text-base font-semibold mb-1">No projects match those filters</h3>
-              <p className="text-sm text-muted-foreground">Try clearing a filter or the search box.</p>
-            </Card>
-          )}
-        </div>
+        {(() => {
+          const toBuild = filtered.filter((p) => (progressByProject.get(p.id) ?? "not_started") === "not_started");
+          const inProgress = filtered.filter((p) => (progressByProject.get(p.id) ?? "not_started") === "in_progress");
+          const milestonesDone = filtered.filter((p) => {
+            const st = progressByProject.get(p.id) ?? "not_started";
+            return st === "submitted" || st === "completed" || st === "mastered";
+          });
+          const activeBoard = inProgress.length > 0 || milestonesDone.length > 0;
+
+          if (filtered.length === 0) {
+            return (
+              <Card variant="surface" className="text-center p-10 border-dashed">
+                <FolderKanban className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+                <h3 className="text-base font-semibold mb-1">No projects match those filters</h3>
+                <p className="text-sm text-muted-foreground">Try clearing a filter or the search box.</p>
+              </Card>
+            );
+          }
+
+          const renderEmptyStage = (message: string) => (
+            <div className="rounded-[var(--radius-content)] border border-dashed border-border/80 bg-surface/40 px-4 py-8 text-center">
+              <p className="text-sm text-muted-foreground">{message}</p>
+            </div>
+          );
+
+          if (!activeBoard) {
+            const tierBuckets = [
+              { id: "foundations", label: "Foundations · Phases 00–05", match: (n: number) => n <= 5 },
+              { id: "intermediate", label: "Intermediate · Phases 06–09", match: (n: number) => n >= 6 && n <= 9 },
+              { id: "advanced", label: "Advanced · Phases 10–14", match: (n: number) => n >= 10 && n <= 14 },
+              { id: "mastery", label: "Mastery & Capstones · Phases 15–19", match: (n: number) => n >= 15 },
+            ]
+              .map((tier) => ({
+                ...tier,
+                items: toBuild.filter((project) => {
+                  const phaseNum = parseInt(project.phaseSlugs[0] ?? "0", 10);
+                  return tier.match(Number.isNaN(phaseNum) ? 0 : phaseNum);
+                }),
+              }))
+              .filter((tier) => tier.items.length > 0);
+            const hasProjectFilter = Boolean(
+              search || levels.length > 0 || phaseSlug !== "all" || skill !== "all" || track !== "all"
+            );
+
+            return (
+              <div className="grid items-start gap-6 xl:grid-cols-3">
+                <section aria-label="To build" className="min-w-0 border-t-2 border-border pt-4 xl:col-span-2">
+                  <h2 className="mb-4 flex items-center justify-between text-lg font-semibold">
+                    To build
+                    <span className="font-mono text-sm text-muted-foreground">{toBuild.length}</span>
+                  </h2>
+                  <div className="space-y-4">
+                    {tierBuckets.map((tier, tierIdx) => (
+                      <details
+                        key={tier.id}
+                        open={hasProjectFilter || tierIdx === 0}
+                        className="rounded-[var(--radius-content)] border border-border bg-surface/30 px-4 py-3"
+                      >
+                        <summary className="flex cursor-pointer items-center justify-between gap-3 py-1 text-sm font-semibold text-foreground select-none">
+                          <span>{tier.label}</span>
+                          <span className="font-mono text-xs text-muted-foreground">
+                            {tier.items.length} project{tier.items.length === 1 ? "" : "s"}
+                          </span>
+                        </summary>
+                        <div className="mt-4 grid gap-4 md:grid-cols-2">
+                          {tier.items.map((project) => (
+                            <ProjectCard
+                              key={project.id}
+                              project={project}
+                              status={progressByProject.get(project.id) ?? "not_started"}
+                              prereqMissing={auditPrerequisites(project, completedProjectIds).missing}
+                            />
+                          ))}
+                        </div>
+                      </details>
+                    ))}
+                  </div>
+                </section>
+                <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-1">
+                  <section aria-label="In progress" className="min-w-0 border-t-2 border-border pt-4">
+                    <h2 className="mb-4 flex items-center justify-between text-lg font-semibold">
+                      In progress
+                      <span className="font-mono text-sm text-muted-foreground">0</span>
+                    </h2>
+                    {renderEmptyStage("Start any project milestone to track it here.")}
+                  </section>
+                  <section aria-label="Milestones done" className="min-w-0 border-t-2 border-border pt-4">
+                    <h2 className="mb-4 flex items-center justify-between text-lg font-semibold">
+                      Milestones done
+                      <span className="font-mono text-sm text-muted-foreground">0</span>
+                    </h2>
+                    {renderEmptyStage("Completed project milestones appear here.")}
+                  </section>
+                </div>
+              </div>
+            );
+          }
+
+          return (
+            <div className="grid items-start gap-6 xl:grid-cols-3">
+              {([
+                ["To build", toBuild, "All filtered projects are underway or completed."],
+                ["In progress", inProgress, "No projects currently in progress."],
+                ["Milestones done", milestonesDone, "No completed project milestones yet."],
+              ] as const).map(([label, items, emptyMessage]) => (
+                <section key={label} aria-label={label} className="min-w-0 border-t-2 border-border pt-4">
+                  <h2 className="mb-4 flex items-center justify-between text-lg font-semibold">
+                    {label}
+                    <span className="font-mono text-sm text-muted-foreground">{items.length}</span>
+                  </h2>
+                  {items.length > 0 ? (
+                    <div className="space-y-4">
+                      {items.map((project) => (
+                        <ProjectCard
+                          key={project.id}
+                          project={project}
+                          status={progressByProject.get(project.id) ?? "not_started"}
+                          prereqMissing={auditPrerequisites(project, completedProjectIds).missing}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    renderEmptyStage(emptyMessage)
+                  )}
+                </section>
+              ))}
+            </div>
+          );
+        })()}
       </div>
     </PageLayout>
   );
@@ -241,7 +353,6 @@ function ProjectCard({
   status: string;
   prereqMissing: string[];
 }) {
-  const total = project.milestones.filter((m) => m.required).length;
   return (
     <Card variant="interactive" className="flex flex-col justify-between">
       <CardHeader className="pb-3">
@@ -249,7 +360,9 @@ function ProjectCard({
           <Badge variant={LEVEL_BADGE[project.level]} className="capitalize">
             {project.level}
           </Badge>
-          <Badge variant="outline" className="text-[10px]">{project.phaseSlugs[0]}</Badge>
+          <Link href={`/curriculum/${project.phaseSlugs[0]}`} className="font-mono text-xs text-depth hover:text-action underline underline-offset-4">
+            Phase {String(parseInt(project.phaseSlugs[0], 10)).padStart(2, "0")}
+          </Link>
         </div>
         <CardTitle className="text-lg font-bold">{project.title}</CardTitle>
         <CardDescription className="line-clamp-2">{project.description}</CardDescription>
@@ -282,8 +395,8 @@ function ProjectCard({
       </CardContent>
       <CardFooter>
         <Link href={`/projects/${project.slug}`} className="w-full">
-          <Button className="w-full gap-1.5" data-testid={`open-project-${project.slug}`}>
-            {status === "not_started" ? "Start" : "Continue"} <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+          <Button variant="outline" className="w-full gap-1.5" data-testid={`open-project-${project.slug}`}>
+            {status === "not_started" ? "Start" : "Continue"}
           </Button>
         </Link>
       </CardFooter>

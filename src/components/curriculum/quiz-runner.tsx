@@ -126,7 +126,7 @@ export function QuizRunner({ quizzes, lessonId, availability }: QuizRunnerProps)
             >
               <CardHeader className="p-4 pb-2">
                 <div className="flex items-center gap-2 mb-1">
-                  <Badge variant="muted" className="text-[10px] uppercase">
+                  <Badge variant="muted" className="text-[10px] capitalize">
                     {q.stage} Question {qIdx + 1}
                   </Badge>
                   {submitted && (

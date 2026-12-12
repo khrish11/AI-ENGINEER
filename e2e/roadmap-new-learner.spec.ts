@@ -38,6 +38,15 @@ test.describe("Roadmap journey — New learner", () => {
     await expect(page.getByRole("heading", { name: "Week 1", exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("start-item").first()).toBeVisible();
     await expect(page.getByText(/of 10h capacity/)).toBeVisible();
+
+    const nextLessonUrl = await page.getByTestId("start-item").first().locator("..").getAttribute("href");
+    expect(nextLessonUrl).toBeTruthy();
+    await page.goto("/dashboard");
+    const continueLesson = page.getByTestId("dashboard-continue-lesson");
+    await expect(continueLesson).toHaveAttribute("href", nextLessonUrl!);
+    await continueLesson.click();
+    await expect(page).toHaveURL(new URL(nextLessonUrl!, page.url()).href);
+    await expect(page.getByTestId("mark-reading-complete")).toBeVisible();
   });
 
   test("capstone choices and preview survive generation and reload", async ({ page }) => {

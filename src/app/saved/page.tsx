@@ -112,10 +112,10 @@ export default function SavedPage() {
   return (
     <PageLayout>
       <div className="container mx-auto px-4 py-6 max-w-4xl">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-5 border-b border-border">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-foreground">Saved</h1>
-            <p className="text-sm text-muted-foreground">
+            <h1 className="text-4xl font-semibold leading-tight tracking-[-0.055em] text-foreground">Saved</h1>
+            <p className="text-sm text-muted-foreground mt-1">
               Your bookmarked lessons, resources, and projects. Stored on this device.
             </p>
           </div>

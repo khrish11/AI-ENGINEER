@@ -10,7 +10,7 @@ import { formatMinutes } from "@/lib/roadmap/config";
 import { WEEKDAY_SHORT, formatLongDate } from "@/lib/roadmap/dates";
 import type { CurrentWeekView } from "@/hooks/useCurrentWeek";
 import type { TrackId } from "@/lib/roadmap/types";
-import { ArrowRight, CalendarClock, CheckCircle2, ListTodo, Timer } from "lucide-react";
+import { CalendarClock, CheckCircle2, ListTodo, Timer } from "lucide-react";
 
 const IMPORTANCE_LABEL = {
   core: "Core",
@@ -89,15 +89,15 @@ export function CurrentWeekCard({
       <CardContent className="space-y-4">
         <div className="grid grid-cols-3 gap-2 text-center">
           <div className="rounded-lg border border-border bg-surface p-2">
-            <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Capacity</p>
+            <p className="text-[11px] text-muted-foreground">Capacity</p>
             <p className="text-sm font-semibold text-foreground">{formatMinutes(view.capacityMinutes)}</p>
           </div>
           <div className="rounded-lg border border-border bg-surface p-2">
-            <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Scheduled</p>
+            <p className="text-[11px] text-muted-foreground">Scheduled</p>
             <p className="text-sm font-semibold text-foreground">{formatMinutes(view.scheduledMinutes)}</p>
           </div>
           <div className="rounded-lg border border-border bg-surface p-2">
-            <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Remaining</p>
+            <p className="text-[11px] text-muted-foreground">Remaining</p>
             <p className="text-sm font-semibold text-foreground">{formatMinutes(view.remainingMinutes)}</p>
           </div>
         </div>
@@ -125,7 +125,7 @@ export function CurrentWeekCard({
 
         {[...byDay.entries()].map(([day, items]) => (
           <div key={day} className="space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">
               {WEEKDAY_SHORT[day]}
             </p>
             <ul className="space-y-1.5">
@@ -179,7 +179,7 @@ export function CurrentWeekCard({
                     )}
                     <Link href={`/curriculum/${item.occurrenceId}`}>
                       <Button size="sm" variant="secondary" data-testid="start-item">
-                        Start <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        Start
                       </Button>
                     </Link>
                   </div>
@@ -191,7 +191,7 @@ export function CurrentWeekCard({
 
         {view.completedItems.length > 0 && (
           <div className="space-y-1.5">
-            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-status-success">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-status-success">
               <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
               Completed this week ({view.completedItems.length})
             </p>

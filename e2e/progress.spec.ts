@@ -141,6 +141,7 @@ test.describe("Backup roundtrip", () => {
     await expect(page.getByRole("button", { name: "Bookmarked", exact: true }).first()).toBeVisible();
 
     await gotoSettingsHydrated(page);
+    await page.getByRole("tab", { name: "Data", exact: true }).click();
     await expect(page.getByTestId("export-progress")).toBeEnabled();
     const downloadPromise = page.waitForEvent("download");
     await page.locator('[data-testid="export-progress"]:visible').first().click();

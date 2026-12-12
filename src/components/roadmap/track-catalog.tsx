@@ -18,7 +18,7 @@ import { skillsById, trackById, tracks } from "@/lib/roadmap/config";
 import { generateRoadmap } from "@/lib/roadmap/scheduler";
 import { compareTracks, trackStats } from "@/lib/roadmap/tracks";
 import type { TrackId } from "@/lib/roadmap/types";
-import { ArrowRight, CheckCircle2, GitCompareArrows, Trophy } from "lucide-react";
+import { CheckCircle2, GitCompareArrows, Trophy } from "lucide-react";
 
 export function TrackCatalog() {
   const { ready, store, settings, completion, working, actions } = useRoadmap();
@@ -104,20 +104,20 @@ export function TrackCatalog() {
           </div>
 
           <div className="grid gap-2 sm:grid-cols-3 text-center">
-            <div className="rounded-lg border border-border bg-surface p-3">
-              <p className="text-lg font-semibold text-foreground">
+            <div className="rounded-[var(--radius-data)] border border-border border-t-2 border-t-depth/50 bg-surface p-3 tabular-nums">
+              <p className="font-mono text-lg font-semibold text-foreground">
                 {comparison.sharedCoreOccurrenceIds.length}
               </p>
               <p className="text-[11px] text-muted-foreground">Shared core lessons</p>
             </div>
-            <div className="rounded-lg border border-border bg-surface p-3">
-              <p className="text-lg font-semibold text-foreground">
+            <div className="rounded-[var(--radius-data)] border border-border border-t-2 border-t-depth/50 bg-surface p-3 tabular-nums">
+              <p className="font-mono text-lg font-semibold text-foreground">
                 {comparison.uniqueCoreA.length} / {comparison.uniqueCoreB.length}
               </p>
               <p className="text-[11px] text-muted-foreground">Unique core (A / B)</p>
             </div>
-            <div className="rounded-lg border border-border bg-surface p-3">
-              <p className="text-lg font-semibold text-foreground">
+            <div className="rounded-[var(--radius-data)] border border-border border-t-2 border-t-depth/50 bg-surface p-3 tabular-nums">
+              <p className="font-mono text-lg font-semibold text-foreground">
                 {comparison.additionalHoursB >= 0 ? "+" : ""}
                 {comparison.additionalHoursB}h
               </p>
@@ -196,7 +196,7 @@ export function TrackCatalog() {
                 </div>
 
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">
+                  <p className="text-xs font-semibold text-muted-foreground mb-1">
                     Core skills
                   </p>
                   <div className="flex flex-wrap gap-1">
@@ -209,14 +209,14 @@ export function TrackCatalog() {
                 </div>
 
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">
+                  <p className="text-xs font-semibold text-muted-foreground mb-1">
                     Target roles
                   </p>
                   <p className="text-xs text-muted-foreground">{track.targetRoles.join(" · ")}</p>
                 </div>
 
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">
+                  <p className="text-xs font-semibold text-muted-foreground mb-1">
                     Included phases ({stats.phases.length}/20)
                   </p>
                   <p className="text-xs text-muted-foreground">
@@ -225,7 +225,7 @@ export function TrackCatalog() {
                 </div>
 
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1 flex items-center gap-1">
+                  <p className="text-xs font-semibold text-muted-foreground mb-1 flex items-center gap-1">
                     <Trophy className="w-3 h-3" aria-hidden="true" /> Major projects
                   </p>
                   <ul className="space-y-0.5 text-xs text-muted-foreground">
@@ -248,8 +248,7 @@ export function TrackCatalog() {
                     onClick={() => setSwitchTarget(track.id)}
                     data-testid={`switch-track-${track.id}`}
                   >
-                    {isCurrent ? "Current track" : "Switch to this track"}{" "}
-                    {!isCurrent && <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />}
+                    {isCurrent ? "Current track" : "Switch to this track"}
                   </Button>
                   <Link href="/roadmap">
                     <Button variant="ghost" size="sm">

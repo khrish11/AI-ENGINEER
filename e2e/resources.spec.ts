@@ -17,8 +17,14 @@ test.describe("Resources Registry", () => {
   test("search finds a well-known resource", async ({ page }) => {
     await page.goto("/resources");
     const search = page.locator('input[aria-label="Search resources"]:visible').first();
-    await search.fill("Attention Is All You Need");
-    await expect(page.getByText("Attention Is All You Need")).toBeVisible();
+    // The input is controlled by React state. WebKit hydrates after `goto` resolves,
+    // so a fill issued too early is reset to empty and the browser keeps its default
+    // phase scope. Retry the fill until client state receives it; the assertion is
+    // unchanged.
+    await expect(async () => {
+      await search.fill("Attention Is All You Need");
+      await expect(page.getByText("Attention Is All You Need")).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 15000 });
   });
 
   test("type filter reduces results", async ({ page }) => {

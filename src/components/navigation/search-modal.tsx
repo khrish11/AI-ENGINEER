@@ -1,133 +1,30 @@
 "use client";
 
-import * as React from "react";
-import { useRouter } from "next/navigation";
-import {
-  Search,
-  BookOpen,
-  LayoutDashboard,
-  FolderKanban,
-  Settings,
-  Compass,
-  ArrowRight,
-} from "lucide-react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowUpRight, BookOpen, Search, X } from "lucide-react";
+import { navigationGroups } from "./workspace-links";
 
-interface SearchResult {
-  id: string;
+interface Result {
   title: string;
-  category: "Curriculum" | "Navigation" | "Topic" | "Settings";
   href: string;
-  description: string;
-  icon: React.ComponentType<{ className?: string }>;
+  kind: string;
 }
 
-const SEARCH_ITEMS: SearchResult[] = [
-  {
-    id: "nav-dashboard",
-    title: "Learner Dashboard",
-    category: "Navigation",
-    href: "/dashboard",
-    description: "Overview of your progress, streak, and daily tasks",
-    icon: LayoutDashboard,
-  },
-  {
-    id: "nav-curriculum",
-    title: "Curriculum Browser",
-    category: "Navigation",
-    href: "/curriculum",
-    description: "Browse 20 phases and 500+ AI engineering lessons",
-    icon: BookOpen,
-  },
-  {
-    id: "nav-resources",
-    title: "Learning Resources",
-    category: "Navigation",
-    href: "/resources",
-    description: "Curated videos, code repositories, and research papers",
-    icon: Compass,
-  },
-  {
-    id: "nav-projects",
-    title: "Projects & Challenges",
-    category: "Navigation",
-    href: "/projects",
-    description: "Milestone projects with rubrics and proof-of-work",
-    icon: FolderKanban,
-  },
-  {
-    id: "nav-roadmap",
-    title: "Personalized Roadmap",
-    category: "Navigation",
-    href: "/roadmap",
-    description: "Week-by-week study plan with buffer weeks",
-    icon: Compass,
-  },
-  {
-    id: "nav-settings",
-    title: "Settings & Sync",
-    category: "Settings",
-    href: "/settings",
-    description: "Manage guest mode, appearance, and export progress",
-    icon: Settings,
-  },
-  {
-    id: "phase-00",
-    title: "Phase 00: Environment & Tooling Setup",
-    category: "Curriculum",
-    href: "/curriculum",
-    description: "CUDA, PyTorch, UV, Docker, Git, and development environments",
-    icon: BookOpen,
-  },
-  {
-    id: "phase-01",
-    title: "Phase 01: Mathematics for AI Engineering",
-    category: "Curriculum",
-    href: "/curriculum",
-    description: "Linear algebra, multivariable calculus, probability, and optimization",
-    icon: BookOpen,
-  },
-  {
-    id: "phase-06",
-    title: "Phase 06: Deep Learning & Neural Networks",
-    category: "Curriculum",
-    href: "/curriculum",
-    description: "Backpropagation, optimizers, regularization, and CNNs",
-    icon: BookOpen,
-  },
-  {
-    id: "phase-10",
-    title: "Phase 10: Transformer Architecture from Scratch",
-    category: "Curriculum",
-    href: "/curriculum",
-    description: "Self-attention, multi-head attention, positional encodings",
-    icon: BookOpen,
-  },
-  {
-    id: "phase-11",
-    title: "Phase 11: LLM Engineering & Prompt Systems",
-    category: "Curriculum",
-    href: "/curriculum",
-    description: "System prompts, structured outputs, function calling, and evals",
-    icon: BookOpen,
-  },
-  {
-    id: "phase-12",
-    title: "Phase 12: Retrieval-Augmented Generation (RAG)",
-    category: "Curriculum",
-    href: "/curriculum",
-    description: "Vector embeddings, chunking, hybrid search, and reranking",
-    icon: BookOpen,
-  },
-  {
-    id: "phase-14",
-    title: "Phase 14: AI Agents & Tool Use",
-    category: "Curriculum",
-    href: "/curriculum",
-    description: "ReAct loop, plan-and-solve, multi-agent frameworks, and MCP",
-    icon: BookOpen,
-  },
-];
+interface PhaseRow { title: string; slug: string }
+interface LessonRow extends PhaseRow { phaseSlug: string; phaseNumber: number }
+
+const pages: Result[] = navigationGroups.flatMap(group => group.links.map(link => ({
+  title: link.label, href: link.href, kind: "Workspace",
+})));
+
+async function readRows<T>(url: string, signal: AbortSignal): Promise<T[]> {
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error("Search unavailable");
+  const body = await response.json();
+  if (!Array.isArray(body.data)) throw new Error("Invalid catalog response");
+  return body.data;
+}
 
 export interface SearchModalProps {
   open: boolean;
@@ -135,165 +32,102 @@ export interface SearchModalProps {
 }
 
 export function SearchModal({ open, onOpenChange }: SearchModalProps) {
-  const router = useRouter();
-  const [query, setQuery] = React.useState("");
-  const [selectedIndex, setSelectedIndex] = React.useState(0);
-  const inputRef = React.useRef<HTMLInputElement>(null);
+  return open ? <WorkspaceSearch onClose={() => onOpenChange(false)} /> : null;
+}
 
-  const filteredItems = React.useMemo(() => {
-    if (!query.trim()) return SEARCH_ITEMS.slice(0, 8);
-    const q = query.toLowerCase();
-    return SEARCH_ITEMS.filter(
-      (item) =>
-        item.title.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q)
-    );
-  }, [query]);
+function WorkspaceSearch({ onClose }: { onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const [query, setQuery] = useState("");
+  const [phases, setPhases] = useState<Result[]>([]);
+  const [phaseError, setPhaseError] = useState(false);
+  const [lookup, setLookup] = useState<{ term: string; rows: Result[]; failed: boolean }>();
+  const term = query.trim().toLowerCase();
+  const findLessons = term.length >= 2;
 
-  React.useEffect(() => {
-    setSelectedIndex(0);
-  }, [query]);
+  useLayoutEffect(() => {
+    const el = dialog.current;
+    const opener = document.activeElement as HTMLElement | null;
+    el?.showModal();
+    input.current?.focus();
+    return () => {
+      el?.close();
+      if (opener && opener !== document.body && opener !== document.documentElement && opener.isConnected && opener.checkVisibility()) {
+        opener.focus();
+      } else {
+        Array.from(document.querySelectorAll<HTMLButtonElement>("[data-search-trigger]"))
+          .find(button => button.checkVisibility())?.focus();
+      }
+    };
+  }, []);
 
-  React.useEffect(() => {
-    if (open) {
-      setTimeout(() => inputRef.current?.focus(), 50);
-    } else {
-      setQuery("");
-    }
-  }, [open]);
+  useEffect(() => {
+    const controller = new AbortController();
+    readRows<PhaseRow>("/api/v1/phases", controller.signal).then(rows => {
+      setPhases(rows.map(row => ({ title: row.title, href: "/curriculum/" + encodeURIComponent(row.slug), kind: "Phase" })));
+    }).catch(() => { if (!controller.signal.aborted) setPhaseError(true); });
+    return () => controller.abort();
+  }, []);
 
-  const selectItem = (item: SearchResult) => {
-    onOpenChange(false);
-    router.push(item.href);
-  };
+  useEffect(() => {
+    if (!findLessons) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const rows = await readRows<LessonRow>("/api/v1/lessons?limit=7&query=" + encodeURIComponent(term), controller.signal);
+        if (!controller.signal.aborted) setLookup({ term, failed: false, rows: rows.map(row => ({
+          title: row.title, kind: "Lesson · Phase " + String(row.phaseNumber).padStart(2, "0"),
+          href: "/curriculum/" + encodeURIComponent(row.phaseSlug) + "/" + encodeURIComponent(row.slug),
+        })) });
+      } catch {
+        if (!controller.signal.aborted) setLookup({ term, failed: true, rows: [] });
+      }
+    }, 300);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [findLessons, term]);
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setSelectedIndex((prev) =>
-        prev < filteredItems.length - 1 ? prev + 1 : 0
-      );
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setSelectedIndex((prev) =>
-        prev > 0 ? prev - 1 : filteredItems.length - 1
-      );
-    } else if (e.key === "Enter" && filteredItems[selectedIndex]) {
-      e.preventDefault();
-      selectItem(filteredItems[selectedIndex]);
-    }
-  };
-
+  const catalog = term ? [...pages, ...phases].filter(row => (row.title + " " + row.href).toLowerCase().includes(term)) : pages;
+  const currentLookup = findLessons && lookup?.term === term ? lookup : undefined;
+  const results = [...catalog.slice(0, 9), ...(currentLookup?.rows ?? [])];
+  const searching = findLessons && !currentLookup;
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl p-0 overflow-hidden bg-surface border-border">
-        {/* Search Input Box */}
-        <div className="flex items-center px-4 border-b border-border bg-surface">
-          <Search className="h-5 w-5 text-muted-foreground mr-3 shrink-0" />
-          <input
-            ref={inputRef}
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Search lessons, phases, tools, or press ESC to close..."
-            className="w-full h-14 bg-transparent text-foreground placeholder:text-muted-foreground text-sm focus:outline-none"
-            aria-label="Search AI Engineer OS"
-          />
+    <dialog ref={dialog} aria-labelledby="workspace-search-title" onCancel={event => { event.preventDefault(); onClose(); }}
+      onClick={event => { if (event.target === dialog.current) onClose(); }}
+      onKeyDown={event => {
+        const links = Array.from(list.current?.querySelectorAll("a") ?? []);
+        if (!links.length) return;
+        if (event.key === "Enter" && event.target === input.current) {
+          event.preventDefault(); links[0].click(); return;
+        }
+        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+        event.preventDefault();
+        const from = links.findIndex(link => link === document.activeElement);
+        if (event.key === "ArrowUp" && from === 0) { input.current?.focus(); return; }
+        const next = event.key === "ArrowDown" ? (from + 1) % links.length : from < 0 ? links.length - 1 : from - 1;
+        links[next].focus();
+      }}
+      className="fixed inset-x-0 top-[8dvh] mx-auto my-0 max-h-[82dvh] w-[min(38rem,calc(100%-2rem))] overflow-y-auto rounded-xl border border-border bg-surface p-0 text-foreground shadow-2xl backdrop:bg-black/60">
+      <div className="p-4 sm:p-5">
+        <div className="flex items-center justify-between">
+          <h2 id="workspace-search-title" className="text-xl font-semibold tracking-tight">Search your workspace</h2>
+          <button type="button" onClick={onClose} className="grid h-11 w-11 place-items-center rounded-lg hover:bg-muted" aria-label="Close search"><X size={18} /></button>
         </div>
-
-        {/* Results List */}
-        <div
-          role="listbox"
-          aria-label="Search results"
-          className="max-h-80 overflow-y-auto p-2 divide-y divide-border/30"
-        >
-          {filteredItems.length === 0 ? (
-            <div className="py-8 text-center text-sm text-muted-foreground">
-              No results found for &ldquo;{query}&rdquo;.
-            </div>
-          ) : (
-            filteredItems.map((item, index) => {
-              const Icon = item.icon;
-              const isSelected = index === selectedIndex;
-              return (
-                <div
-                  key={item.id}
-                  role="option"
-                  aria-selected={isSelected}
-                  onClick={() => selectItem(item)}
-                  onMouseEnter={() => setSelectedIndex(index)}
-                  className={`flex items-center justify-between p-3 rounded-lg cursor-pointer transition-colors ${
-                    isSelected
-                      ? "bg-accent-cyan/10 text-accent-cyan"
-                      : "text-foreground hover:bg-muted"
-                  }`}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className={`p-2 rounded-md ${
-                        isSelected
-                          ? "bg-cyan-700 text-white"
-                          : "bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-sm truncate">
-                          {item.title}
-                        </span>
-                        <span className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
-                          {item.category}
-                        </span>
-                      </div>
-                      <p className="text-xs text-muted-foreground truncate">
-                        {item.description}
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight
-                    className={`h-4 w-4 shrink-0 transition-transform ${
-                      isSelected
-                        ? "translate-x-1 opacity-100 text-accent-cyan"
-                        : "opacity-0"
-                    }`}
-                  />
-                </div>
-              );
-            })
-          )}
-        </div>
-
-        {/* Footer shortcuts */}
-        <div className="flex items-center justify-between px-4 py-2.5 bg-muted/50 border-t border-border text-xs text-muted-foreground">
-          <div className="flex items-center gap-3">
-            <span>
-              <kbd className="px-1.5 py-0.5 bg-surface border border-border rounded text-[10px] font-mono">
-                ↑
-              </kbd>{" "}
-              <kbd className="px-1.5 py-0.5 bg-surface border border-border rounded text-[10px] font-mono">
-                ↓
-              </kbd>{" "}
-              Navigate
-            </span>
-            <span>
-              <kbd className="px-1.5 py-0.5 bg-surface border border-border rounded text-[10px] font-mono">
-                ↵
-              </kbd>{" "}
-              Select
-            </span>
-          </div>
-          <span>
-            <kbd className="px-1.5 py-0.5 bg-surface border border-border rounded text-[10px] font-mono">
-              ESC
-            </kbd>{" "}
-            Close
-          </span>
-        </div>
-      </DialogContent>
-    </Dialog>
+        <label className="mt-2 flex items-center gap-3 rounded-lg border border-border bg-background px-3 focus-within:border-accent-cyan">
+          <Search size={18} className="text-muted-foreground" aria-hidden="true" />
+          <input ref={input} type="search" aria-label="Search AI Engineer OS" placeholder="Search pages, phases and lessons" value={query} onChange={event => setQuery(event.target.value)}
+            className="h-12 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground focus-visible:ring-0" />
+        </label>
+        <p role="status" className="my-3 text-xs text-muted-foreground">{searching ? "Searching lessons…" : !(query.trim()) ? "Workspace pages" : currentLookup?.failed || phaseError ? "Some catalog results are unavailable." : results.length ? `${results.length} results` : "No matches. Try a phase name, lesson or topic."}</p>
+        <ul ref={list} className="space-y-0.5">
+          {results.map(row => <li key={row.href}><Link href={row.href} prefetch={false} onClick={onClose}
+            className="flex min-h-11 items-center gap-3 rounded-md px-2.5 py-2 hover:bg-muted focus-visible:bg-muted">
+            <BookOpen size={15} className="shrink-0 text-accent-cyan" aria-hidden="true" />
+            <span className="min-w-0 flex-1 text-sm font-medium">{row.title}</span>
+            <span className="shrink-0 text-xs text-muted-foreground">{row.kind}</span><ArrowUpRight size={14} aria-hidden="true" />
+          </Link></li>)}
+        </ul>
+      </div>
+    </dialog>
   );
 }

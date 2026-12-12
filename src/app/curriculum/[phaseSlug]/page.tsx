@@ -2,8 +2,6 @@ import * as React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageLayout } from "@/components/page-layout";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { PhaseLessonList } from "@/components/curriculum/phase-lesson-list";
 import { PhaseProgressSummary } from "@/components/curriculum/phase-progress-summary";
 import { getPhaseDetails } from "@/lib/curriculum/service";
@@ -11,9 +9,7 @@ import {
   BookOpen,
   Clock,
   ChevronLeft,
-  ShieldCheck,
   ArrowRight,
-  Layers,
 } from "lucide-react";
 
 interface PhasePageProps {
@@ -55,9 +51,9 @@ export default async function PhasePage({ params }: PhasePageProps) {
   const tier =
     phase.phaseNumber <= 5
       ? "Foundations"
-      : phase.phaseNumber <= 11
+      : phase.phaseNumber <= 9
       ? "Intermediate"
-      : phase.phaseNumber <= 16
+      : phase.phaseNumber <= 14
       ? "Advanced"
       : "Mastery";
 
@@ -81,108 +77,36 @@ export default async function PhasePage({ params }: PhasePageProps) {
           </span>
         </div>
 
-        {/* Phase Header Banner */}
-        <div className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-card via-card/90 to-accent-cyan/5 p-6 sm:p-8 backdrop-blur-sm">
-          <div className="absolute top-0 right-0 -mt-12 -mr-12 w-96 h-96 bg-accent-cyan/10 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="relative space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-md bg-accent-cyan/10 text-accent-cyan border border-accent-cyan/20">
-                Phase {String(phase.phaseNumber).padStart(2, "0")}
-              </span>
-
-              <Badge
-                variant={
-                  tier === "Foundations"
-                    ? "default"
-                    : tier === "Intermediate"
-                    ? "secondary"
-                    : tier === "Advanced"
-                    ? "warning"
-                    : "error"
-                }
-                className="text-xs font-semibold"
-              >
-                {tier} Tier
-              </Badge>
-
-            </div>
-
-            <div className="space-y-2 max-w-3xl">
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground">
-                {phase.title}
-              </h1>
-              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                Step-by-step master sequence covering practical implementation, theory, code sandboxes, and verification quizzes.
-              </p>
-            </div>
-
-            <PhaseProgressSummary lessonIds={lessons.map((lesson) => lesson.id)} />
-
-            {/* Quick Metrics & Start Action */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-border/60">
-              <div className="flex flex-wrap items-center gap-6 text-xs sm:text-sm text-muted-foreground">
-                <span className="flex items-center gap-1.5 font-medium">
-                  <BookOpen className="w-4 h-4 text-accent-cyan" />
-                  <strong className="text-foreground">{phase.lessonCount}</strong> Lessons
-                </span>
-                <span className="flex items-center gap-1.5 font-medium">
-                  <Clock className="w-4 h-4 text-accent-cyan" />
-                  ~<strong className="text-foreground">{totalHours}</strong> Hours Total
-                </span>
-                <span className="flex items-center gap-1.5 font-medium">
-                  <Layers className="w-4 h-4 text-accent-cyan" />
-                  Canonical ID: <code className="text-[11px] font-mono text-muted-foreground">{phase.permanentKey}</code>
-                </span>
-              </div>
-
-              {firstLesson && (
-                <Link href={`/curriculum/${phaseSlug}/${firstLesson.lessonSlug}`}>
-                  <Button
-                    size="sm"
-                    className="w-full sm:w-auto font-semibold gap-2 shadow-sm"
-                  >
-                    <span>Start Lesson 01</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Button>
-                </Link>
-              )}
-            </div>
+        <header className="space-y-5 border-b border-border pb-7">
+          <p className="text-sm font-medium text-accent-cyan">{tier}</p>
+          <h1 className="max-w-3xl text-4xl font-semibold leading-tight tracking-[-0.05em] text-foreground lg:text-5xl">{phase.title}</h1>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+            <span className="inline-flex items-center gap-2"><BookOpen size={16} aria-hidden="true" />{phase.lessonCount} Lessons</span>
+            <span className="inline-flex items-center gap-2"><Clock size={16} aria-hidden="true" />About {totalHours} hours</span>
           </div>
-        </div>
-
-        {/* Upstream Attribution & Open Source License */}
-        <div className="flex items-center justify-between p-3 px-4 rounded-lg bg-muted/40 border border-border/60 text-xs text-muted-foreground">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-status-success shrink-0" />
-            <span>
-              Curriculum sourced from{" "}
-              <a
-                href="https://github.com/rohitg00/ai-engineering-from-scratch"
-                target="_blank"
-                rel="noreferrer"
-                className="font-medium text-foreground hover:text-accent-cyan underline"
-              >
-                rohitg00/ai-engineering-from-scratch
-              </a>{" "}
-              under MIT License. Original author: Rohit Ghumare.
-            </span>
-          </div>
-        </div>
-
-        {/* Lessons List Section */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-foreground">Curriculum Sequence</h2>
-              <p className="text-xs text-muted-foreground">
-                Complete lessons in order to build compounding engineering mastery.
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-5 rounded-xl border border-border bg-card px-5 py-4">
+            <div className="min-w-0 flex-1 basis-48">
+              <PhaseProgressSummary lessonIds={lessons.map((lesson) => lesson.id)} />
             </div>
+            {firstLesson && (
+              <Link href={`/curriculum/${phaseSlug}/${firstLesson.lessonSlug}`}
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-foreground px-4 text-sm font-semibold text-background hover:opacity-90">
+                Start Lesson 01 <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            )}
           </div>
+        </header>
 
+        <section aria-labelledby="sequence-title" className="space-y-5">
+          <h2 id="sequence-title" className="text-2xl font-semibold tracking-tight">Curriculum Sequence</h2>
           <PhaseLessonList phaseSlug={phaseSlug} lessons={lessons} />
-        </div>
+        </section>
+
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border py-4 text-xs leading-relaxed text-muted-foreground">
+          <p>Curriculum by <a href="https://github.com/rohitg00/ai-engineering-from-scratch" target="_blank" rel="noreferrer"
+            className="break-words font-medium text-foreground underline underline-offset-4 hover:text-accent-cyan">rohitg00/ai-engineering-from-scratch</a> · MIT License</p>
+          <span className="break-all font-mono">{phase.permanentKey}</span>
+        </footer>
       </div>
     </PageLayout>
   );

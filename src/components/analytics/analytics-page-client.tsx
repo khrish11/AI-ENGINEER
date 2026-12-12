@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { CompletionVelocity } from "./completion-velocity";
 import {
   Card,
   CardContent,
@@ -115,10 +116,10 @@ export function AnalyticsPageClient() {
 
   return (
     <div className="container mx-auto px-4 md:px-6 py-6 md:py-8 space-y-6 max-w-7xl">
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-border">
+      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-border">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">Analytics</h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <h1 className="text-4xl font-semibold leading-tight tracking-[-0.055em] text-foreground">Analytics</h1>
+          <p className="text-sm text-muted-foreground mt-1.5">
             Every number here is derived from your stored lesson, session, assessment and
             project records — nothing estimated.
           </p>
@@ -154,7 +155,7 @@ export function AnalyticsPageClient() {
       )}
 
       <Tabs defaultValue="overview">
-        <TabsList aria-label="Analytics sections">
+        <TabsList aria-label="Analytics sections" className="h-auto flex-wrap justify-start gap-1">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="activity">Learning activity</TabsTrigger>
           <TabsTrigger value="skills">Skills</TabsTrigger>
@@ -166,8 +167,8 @@ export function AnalyticsPageClient() {
         </TabsList>
 
         {/* ------------------------- Overview ------------------------- */}
-        <TabsContent value="overview" className="mt-6 space-y-4">
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <TabsContent value="overview" className="mt-6 space-y-6">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <MetricCard
               label="Lessons completed"
               value={overview.lessonsCompleted.toString()}
@@ -180,11 +181,11 @@ export function AnalyticsPageClient() {
             />
             <MetricCard
               label="Curriculum progress"
-              value={`${overview.curriculum.occurrencesCompleted}/${curriculum.byPhase.reduce(
+              value={`${overview.curriculum.occurrencesCompleted} of ${curriculum.byPhase.reduce(
                 (sum, phase) => sum + phase.occurrences,
                 0
-              )} occurrences`}
-              hint={`${curriculum.phasesInProgress} phases in progress`}
+              )}`}
+              hint={`lessons completed (${curriculum.phasesInProgress} phases in progress)`}
             />
             <MetricCard
               label="Study time"
@@ -213,6 +214,19 @@ export function AnalyticsPageClient() {
             />
           </div>
 
+          <div className="grid gap-6 lg:grid-cols-2">
+            <CompletionVelocity lessons={bundle?.sources.lessons ?? []} periodStart={new Date(periodStart)} />
+            <div className="border-t border-border py-6">
+              <h3 className="text-lg font-semibold">Daily study time</h3>
+              <p className="mt-1 text-sm text-muted-foreground mb-5">
+                {study && study.stats.sessionCount > 0
+                  ? `Total ${formatStudyTime(study.stats.totalSeconds)} across ${study.stats.sessionCount} recorded sessions.`
+                  : "Recorded study sessions per day."}
+              </p>
+              <DailyStudyChart daily={study?.stats.daily ?? []} />
+            </div>
+          </div>
+
           {skillCounts && (
             <Card>
               <CardHeader>
@@ -232,6 +246,7 @@ export function AnalyticsPageClient() {
 
         {/* ---------------------- Learning activity ------------------- */}
         <TabsContent value="activity" className="mt-6 space-y-4">
+          <CompletionVelocity lessons={bundle?.sources.lessons ?? []} periodStart={new Date(periodStart)} />
           {!study || study.stats.sessionCount === 0 ? (
             <EmptyCard message="No study sessions recorded yet. Sessions only count when explicitly started and stopped." />
           ) : (
@@ -502,12 +517,12 @@ export function AnalyticsPageClient() {
 
 function MetricCard({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardDescription>{label}</CardDescription>
-        <CardTitle className="text-2xl">{value}</CardTitle>
+    <Card variant="data">
+      <CardHeader className="p-4 pb-1.5">
+        <CardDescription className="text-xs font-medium">{label}</CardDescription>
+        <CardTitle className="font-mono text-2xl font-semibold tracking-tight">{value}</CardTitle>
       </CardHeader>
-      <CardContent className="text-xs text-muted-foreground">{hint}</CardContent>
+      <CardContent className="p-4 pt-0 text-xs text-muted-foreground">{hint}</CardContent>
     </Card>
   );
 }
@@ -520,31 +535,51 @@ function EmptyCard({ message }: { message: string }) {
   );
 }
 
-/** Accessible study-time bar chart: real SVG with text alternatives (§53). */
+/** Accessible study-time bar chart with data-table fallback. */
 function DailyStudyChart({ daily }: { daily: Array<{ day: string; seconds: number }> }) {
-  if (daily.length === 0) return <p className="text-sm text-muted-foreground">No sessions in this period.</p>;
+  if (daily.length === 0) return <p className="text-sm text-muted-foreground">No sessions recorded in this period.</p>;
   const maxSeconds = Math.max(...daily.map((bucket) => bucket.seconds), 1);
   const shown = daily.slice(-30);
   return (
     <figure>
       <div role="img" aria-label={`Study time per day for the last ${shown.length} recorded days`}>
-        <div className="flex items-end gap-1 h-32">
-          {shown.map((bucket) => (
-            <div
-              key={bucket.day}
-              className="flex-1 bg-cyan-500/40 rounded-t"
-              style={{ height: `${Math.round((bucket.seconds / maxSeconds) * 100)}%` }}
-              title={`${bucket.day}: ${formatStudyTime(bucket.seconds)}`}
-            />
+        <div className="flex items-end gap-1 h-36 border-b border-border pb-1">
+          {shown.map((bucket, idx) => (
+            <div key={bucket.day} className="flex h-full flex-1 flex-col justify-end">
+              <div
+                className={idx === shown.length - 1 ? "w-full bg-action" : "w-full bg-depth"}
+                style={{ height: `${Math.max(4, Math.round((bucket.seconds / maxSeconds) * 100))}%` }}
+                title={`${bucket.day}: ${formatStudyTime(bucket.seconds)}`}
+              />
+            </div>
           ))}
         </div>
+        <div className="mt-1.5 flex justify-between font-mono text-[10px] text-muted-foreground">
+          <span>{shown[0]?.day}</span>
+          <span>Peak: {formatStudyTime(maxSeconds)}</span>
+          <span>{shown[shown.length - 1]?.day}</span>
+        </div>
       </div>
-      <figcaption className="sr-only">
-        {daily
-          .slice(-14)
-          .map((bucket) => `${bucket.day}: ${formatStudyTime(bucket.seconds)}`)
-          .join("; ")}
-      </figcaption>
+      <details className="mt-3 text-sm">
+        <summary className="min-h-9 cursor-pointer text-muted-foreground hover:text-foreground">View daily study data</summary>
+        <table className="mt-2 w-full text-left text-xs">
+          <caption className="sr-only">Daily study time breakdown</caption>
+          <thead>
+            <tr className="border-b border-border text-muted-foreground">
+              <th scope="col" className="py-1.5">Day</th>
+              <th scope="col" className="py-1.5 text-right">Duration</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((bucket) => (
+              <tr key={bucket.day} className="border-b border-border/50">
+                <th scope="row" className="py-1 font-mono font-normal">{bucket.day}</th>
+                <td className="py-1 text-right font-mono">{formatStudyTime(bucket.seconds)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
     </figure>
   );
 }
