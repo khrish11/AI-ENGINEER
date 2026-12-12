@@ -204,7 +204,8 @@ test.describe("Analytics journey (§50)", () => {
     await expect(overviewCard.getByRole("heading")).toHaveText(/^\d+$/);
     await expect(overviewCard).toContainText("canonical lesson identities (541 in the curriculum)");
     const curriculumCard = page.getByText("Curriculum progress", { exact: true }).locator("..").locator("..");
-    await expect(curriculumCard).toContainText(/\/542 occurrences/);
+    await expect(curriculumCard).toContainText(/of 542/);
+    await expect(curriculumCard).toContainText(/lessons completed/);
 
     // No placeholder/example metrics are ever rendered for real learners.
     await expect(page.getByText("Example data")).toHaveCount(0);

@@ -110,11 +110,10 @@ export function RoadmapSettingsDialog({
                 {BUFFER_PREFERENCES.map((option) => (
                   <label
                     key={option}
-                    className={`cursor-pointer rounded-md border px-2.5 py-1.5 text-xs transition-colors focus-within:ring-2 focus-within:ring-accent-cyan ${
-                      bufferPreference === option
-                        ? "border-accent-cyan bg-accent-cyan/10 text-accent-cyan"
-                        : "border-border bg-surface text-muted-foreground"
-                    }`}
+                    className={`cursor-pointer rounded-md border px-2.5 py-1.5 text-xs transition-colors focus-within:ring-2 focus-within:ring-accent-cyan ${bufferPreference === option
+                      ? "border-accent-cyan bg-accent-cyan/10 text-accent-cyan"
+                      : "border-border bg-surface text-muted-foreground"
+                      }`}
                   >
                     <input
                       type="radio"
@@ -136,11 +135,10 @@ export function RoadmapSettingsDialog({
               {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((label, day) => (
                 <label
                   key={label}
-                  className={`cursor-pointer rounded-md border px-2.5 py-1.5 text-xs transition-colors focus-within:ring-2 focus-within:ring-accent-cyan ${
-                    studyDays.includes(day)
-                      ? "border-accent-cyan bg-accent-cyan/10 text-accent-cyan"
-                      : "border-border bg-surface text-muted-foreground"
-                  }`}
+                  className={`cursor-pointer rounded-md border px-2.5 py-1.5 text-xs transition-colors focus-within:ring-2 focus-within:ring-accent-cyan ${studyDays.includes(day)
+                    ? "border-accent-cyan bg-accent-cyan/10 text-accent-cyan"
+                    : "border-border bg-surface text-muted-foreground"
+                    }`}
                 >
                   <input
                     type="checkbox"
@@ -164,7 +162,7 @@ export function RoadmapSettingsDialog({
             <label className="flex items-start gap-2">
               <input
                 type="checkbox"
-                className="mt-1 accent-cyan-500"
+                className="mt-1 accent-[rgb(var(--action))]"
                 checked={includeOptional}
                 onChange={(event) => setIncludeOptional(event.target.checked)}
               />

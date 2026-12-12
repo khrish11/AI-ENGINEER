@@ -131,7 +131,7 @@ export function RescheduleDialog({
           <label className="flex items-start gap-2 text-sm text-foreground">
             <input
               type="checkbox"
-              className="mt-1 accent-cyan-500"
+              className="mt-1 accent-[rgb(var(--action))]"
               checked={dropOptional}
               onChange={(event) => setDropOptional(event.target.checked)}
             />

@@ -153,7 +153,7 @@ export function ResourceCard({
 
         {lessonLinks.length > 0 && (
           <div className="space-y-1 pt-1">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <span className="text-[10px] font-semibold text-muted-foreground">
               Used in
             </span>
             <ul className="space-y-0.5">
@@ -164,7 +164,7 @@ export function ResourceCard({
                     className="text-xs text-muted-foreground hover:text-accent-cyan hover:underline line-clamp-1"
                   >
                     {l.lessonTitle}{" "}
-                    <span className="text-muted-foreground/60">
+                    <span className="text-muted-foreground">
                       ({l.role})
                     </span>
                   </a>

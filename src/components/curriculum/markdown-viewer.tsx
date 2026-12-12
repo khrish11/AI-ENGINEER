@@ -14,7 +14,7 @@ export interface MarkdownViewerProps {
 
 export function MarkdownViewer({ content }: MarkdownViewerProps) {
   return (
-    <div className="prose prose-slate dark:prose-invert max-w-none space-y-4 text-foreground selection:bg-accent-cyan/20">
+    <div className="min-w-0 space-y-4 break-words text-base leading-[1.8] text-foreground selection:bg-accent-cyan/20 [&_.katex-display]:overflow-x-auto [&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-muted [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[0.9em]">
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
         rehypePlugins={[rehypeKatex]}
@@ -23,7 +23,7 @@ export function MarkdownViewer({ content }: MarkdownViewerProps) {
           // producing a second visible <h1>. Render markdown h1s as h2 so the
           // page keeps exactly one level-1 heading (the workspace header).
           h1: ({ children }) => (
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-8 mb-4 text-foreground pb-2 border-b border-border">
+            <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mt-8 first:mt-0 mb-4 text-foreground pb-2 border-b border-border">
               {children}
             </h2>
           ),
@@ -38,17 +38,17 @@ export function MarkdownViewer({ content }: MarkdownViewerProps) {
             </h3>
           ),
           p: ({ children }) => (
-            <p className="text-sm sm:text-base leading-relaxed text-muted-foreground my-3">
+            <p className="text-base leading-[1.8] text-foreground/90 my-4">
               {children}
             </p>
           ),
           ul: ({ children }) => (
-            <ul className="list-disc list-outside pl-5 my-3 space-y-1 text-sm text-muted-foreground">
+            <ul className="list-disc list-outside pl-5 my-4 space-y-2 text-base text-foreground/90">
               {children}
             </ul>
           ),
           ol: ({ children }) => (
-            <ol className="list-decimal list-outside pl-5 my-3 space-y-1 text-sm text-muted-foreground">
+            <ol className="list-decimal list-outside pl-5 my-4 space-y-2 text-base text-foreground/90">
               {children}
             </ol>
           ),
@@ -57,22 +57,12 @@ export function MarkdownViewer({ content }: MarkdownViewerProps) {
               {children}
             </blockquote>
           ),
-          code: ({ className, children, ...props }) => {
-            const isInline = !className;
-            if (isInline) {
-              return (
-                <code
-                  className="px-1.5 py-0.5 rounded bg-muted text-accent-cyan font-mono text-xs"
-                  {...props}
-                >
-                  {children}
-                </code>
-              );
+          pre: ({ children }) => {
+            if (!React.isValidElement<{ children?: string; className?: string }>(children) || typeof children.props.children !== "string") {
+              return <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-muted p-4">{children}</pre>;
             }
 
-            const codeText = String(children).replace(/\n$/, "");
-
-            return <CodeBlock code={codeText} className={className} />;
+            return <CodeBlock code={children.props.children.replace(/\n$/, "")} className={children.props.className} />;
           },
           table: ({ children }) => (
             <div className="overflow-x-auto my-4 border border-border rounded-lg">
@@ -94,7 +84,7 @@ export function MarkdownViewer({ content }: MarkdownViewerProps) {
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-accent-cyan hover:underline underline-offset-4"
+              className="text-accent-cyan underline decoration-accent-cyan/60 underline-offset-4 hover:decoration-accent-cyan"
             >
               {children}
             </a>
@@ -108,38 +98,49 @@ export function MarkdownViewer({ content }: MarkdownViewerProps) {
 }
 
 function CodeBlock({ code, className }: { code: string; className?: string }) {
-  const [copied, setCopied] = React.useState(false);
+  const [copyState, setCopyState] = React.useState<"idle" | "copied" | "failed">("idle");
   const language = className ? className.replace("language-", "") : "text";
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(code);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  React.useEffect(() => {
+    if (copyState === "idle") return;
+    const timer = window.setTimeout(() => setCopyState("idle"), 2500);
+    return () => window.clearTimeout(timer);
+  }, [copyState]);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopyState("copied");
+    } catch {
+      setCopyState("failed");
+    }
   };
 
   return (
-    <div className="relative my-4 rounded-xl overflow-hidden border border-border bg-[#0d1117] text-slate-100 shadow-md">
-      <div className="flex items-center justify-between px-4 py-2 bg-[#161b22] border-b border-border/40 text-xs text-muted-foreground font-mono">
+    <div className="relative my-4 rounded-lg overflow-hidden border border-border bg-[#161512] text-[#f2ede2]">
+      <div className="flex items-center justify-between px-4 py-2 bg-[#1e1c18] border-b border-border/60 text-xs text-[#b8b0a0] font-mono">
         <span>{language}</span>
         <button
+          type="button"
           onClick={handleCopy}
-          className="flex items-center gap-1.5 px-2 py-1 rounded hover:bg-slate-800 text-slate-300 transition-colors"
+          className="flex min-h-9 items-center gap-1.5 px-2 py-1 rounded hover:bg-[#2a2722] text-[#f2ede2] transition-colors"
           aria-label="Copy code snippet"
         >
-          {copied ? (
+          {copyState === "copied" ? (
             <>
-              <Check className="h-3.5 w-3.5 text-status-success" />
-              <span className="text-[11px] text-status-success">Copied</span>
+              <Check className="h-3.5 w-3.5 text-[#70d8a7]" />
+              <span className="text-[11px] text-[#70d8a7]">Copied</span>
             </>
           ) : (
             <>
               <Copy className="h-3.5 w-3.5" />
-              <span className="text-[11px]">Copy</span>
+              <span className="text-xs">{copyState === "failed" ? "Copy unavailable" : "Copy"}</span>
             </>
           )}
         </button>
       </div>
-      <pre className="p-4 overflow-x-auto text-xs font-mono leading-relaxed">
+      <span className="sr-only" role="status">{copyState === "copied" ? "Code copied" : copyState === "failed" ? "Copy unavailable. Select the code to copy it manually." : ""}</span>
+      <pre tabIndex={0} className="p-4 overflow-x-auto text-sm font-mono leading-relaxed">
         <code>{code}</code>
       </pre>
     </div>

@@ -39,7 +39,7 @@ export function SkillsView({ groups, masteredSkills, learningSkills }: SkillGrou
           <section key={group.groupId} aria-labelledby={`skill-group-${group.groupId}`}>
             <h3
               id={`skill-group-${group.groupId}`}
-              className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2"
+              className="text-xs font-semibold text-muted-foreground mb-2"
             >
               {group.groupName}
             </h3>

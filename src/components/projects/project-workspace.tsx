@@ -70,7 +70,6 @@ export function ProjectWorkspace({ project }: { project: ProjectDefinition }) {
     calculated,
     save,
     saving,
-    loading: assessmentLoading,
   } = useProjectSelfAssessment(
     project.rubric ? project.id : null,
     project.rubric ?? null
@@ -142,7 +141,7 @@ export function ProjectWorkspace({ project }: { project: ProjectDefinition }) {
       <Card variant="surface">
         <CardContent className="grid gap-4 sm:grid-cols-2 text-sm">
           <div>
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
+            <h2 className="text-xs font-semibold text-muted-foreground mb-1">
               Learning objectives
             </h2>
             <ul className="list-disc pl-4 space-y-1">
@@ -153,7 +152,7 @@ export function ProjectWorkspace({ project }: { project: ProjectDefinition }) {
           </div>
           <div className="space-y-3">
             <div>
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
+              <h2 className="text-xs font-semibold text-muted-foreground mb-1">
                 Skills exercised
               </h2>
               <div className="flex flex-wrap gap-1">
@@ -164,7 +163,7 @@ export function ProjectWorkspace({ project }: { project: ProjectDefinition }) {
             </div>
             {project.suggestedStack.length > 0 && (
               <div>
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
+                <h2 className="text-xs font-semibold text-muted-foreground mb-1">
                   Suggested stack
                 </h2>
                 <div className="flex flex-wrap gap-1">
@@ -652,7 +651,7 @@ function RubricSection({
         <table className="w-full text-sm" data-testid="rubric-table">
           <caption className="sr-only">Project rubric self-assessment</caption>
           <thead>
-            <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground">
+            <tr className="text-left text-xs text-muted-foreground">
               <th scope="col" className="py-2 pr-2">Category</th>
               <th scope="col" className="py-2 pr-2">Criteria</th>
               <th scope="col" className="py-2 pr-2">Min expectation</th>

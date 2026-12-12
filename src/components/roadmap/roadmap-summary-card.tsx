@@ -1,18 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import * as React from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
+import { ArrowRight, Route } from "lucide-react";
 import { useRoadmap } from "@/hooks/useRoadmap";
 import { useCurrentWeek } from "@/hooks/useCurrentWeek";
 import { useRoadmapProgress } from "@/hooks/useRoadmapProgress";
-import { trackById } from "@/lib/roadmap/config";
+import { formatMinutes, trackById } from "@/lib/roadmap/config";
 import { formatLongDate } from "@/lib/roadmap/dates";
-import { formatMinutes } from "@/lib/roadmap/config";
-import { ArrowRight, CalendarClock, Compass, Gauge } from "lucide-react";
+import { phaseTitle } from "@/lib/roadmap/placement";
+import { PhasePath } from "@/components/curriculum/phase-path";
+import styles from "@/app/dashboard/dashboard.module.css";
 
 const PACE_LABEL = {
   ahead: "Ahead of pace",
@@ -26,142 +23,72 @@ export function RoadmapSummaryCard() {
   const progress = useRoadmapProgress(store, completion);
 
   if (loading) {
-    return (
-      <Card aria-busy="true">
-        <CardHeader>
-          <CardTitle className="text-base">Roadmap</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="h-20 rounded-lg bg-muted animate-pulse" />
-        </CardContent>
-      </Card>
-    );
+    return <div className={styles.heroLoading} role="status" aria-busy="true">Loading your roadmap…</div>;
   }
 
-  if (!ready || !plan || !settings) {
-    return (
-      <Card className="border-dashed">
-        <CardHeader>
-          <CardTitle className="text-base">Roadmap</CardTitle>
-          <CardDescription>
-            Get a deterministic week-by-week plan matched to your goal track and study hours.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Link href="/onboarding">
-            <Button className="gap-2" data-testid="dashboard-start-onboarding">
-              Build my roadmap <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </Button>
-          </Link>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  const track = trackById[settings.trackId];
-  const nextLesson = weekView.items[0] ?? null;
-  const tasksLeft = weekView.items.length;
-  const feasibility = progress.analysis?.feasibility ?? "achievable";
+  const hasPlan = ready && plan && settings;
+  const nextLesson = hasPlan ? weekView.items[0] : undefined;
+  const track = hasPlan ? trackById[settings.trackId] : null;
+  const heading = !hasPlan ? "Plan your learning week." : nextLesson?.title ?? "Your week is clear.";
 
   return (
-    <Card className="border-accent-cyan/40">
-      <CardHeader className="pb-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Compass className="w-4 h-4 text-accent-cyan" aria-hidden="true" />
-            Roadmap
-          </CardTitle>
-          <div className="flex flex-wrap gap-1.5">
-            <Badge variant="outline">{track.name}</Badge>
-            <Badge variant="outline">
-              <Gauge className="w-3 h-3" aria-hidden="true" />
-              {PACE_LABEL[progress.pace]}
-            </Badge>
-            <Badge
-              variant={
-                feasibility === "comfortable" || feasibility === "achievable"
-                  ? "success"
-                  : feasibility === "tight"
-                    ? "warning"
-                    : "error"
-              }
-            >
-              {feasibility}
-            </Badge>
-          </div>
-        </div>
-        <CardDescription>
-          {progress.completedRequired} / {progress.totalRequired} planned lessons complete ·{" "}
-          {weekView.overdueCount > 0 ? `${weekView.overdueCount} overdue` : "nothing overdue"}
-        </CardDescription>
-        <Progress
-          value={progress.percent}
-          className="mt-1"
-          aria-label={`Roadmap progress ${progress.percent}%`}
-        />
-      </CardHeader>
-
-      <CardContent className="space-y-3">
-        <div className="grid gap-2 sm:grid-cols-3 text-center">
-          <div className="rounded-lg border border-border bg-surface p-2">
-            <p className="text-[11px] uppercase tracking-wider text-muted-foreground">This week</p>
-            <p className="text-sm font-semibold text-foreground">
-              {tasksLeft} task{tasksLeft === 1 ? "" : "s"} left
-            </p>
-          </div>
-          <div className="rounded-lg border border-border bg-surface p-2">
-            <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
-              Projected finish
-            </p>
-            <p className="text-sm font-semibold text-foreground">
-              {progress.projectedEnd ? formatLongDate(progress.projectedEnd) : "—"}
-            </p>
-          </div>
-          <div className="rounded-lg border border-border bg-surface p-2">
-            <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Remaining</p>
-            <p className="text-sm font-semibold text-foreground">
-              {formatMinutes(progress.analysis?.requiredMinutes ?? plan.summary.totalMinutes)}
-            </p>
-          </div>
-        </div>
-
-        {nextLesson ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface p-2.5">
-            <div className="min-w-0">
-              <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                Continue roadmap
-              </p>
-              <p className="truncate text-sm font-medium text-foreground">{nextLesson.title}</p>
-              <p className="text-[11px] text-muted-foreground">
-                {nextLesson.phaseSlug} · {formatMinutes(nextLesson.allocatedMinutes)}
-              </p>
-            </div>
-            <Link href={`/curriculum/${nextLesson.occurrenceId}`}>
-              <Button size="sm" data-testid="dashboard-continue-lesson">
-                Continue <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </Button>
-            </Link>
-          </div>
-        ) : (
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" />
-            This week is clear — check the timeline for what is next.
+    <section className={styles.roadmap} aria-labelledby="dashboard-roadmap-heading">
+      <div className={styles.roadmapTop}>
+        <PhasePath />
+        <div className={styles.roadmapCopy}>
+          <p className={styles.eyebrow}>
+            <Route size={16} aria-hidden="true" />
+            {track ? track.name : "Personal roadmap"}
+            {hasPlan && weekView.week && <span>Week {weekView.week.weekNumber}</span>}
           </p>
-        )}
-
-        <div className="flex flex-wrap gap-2">
-          <Link href="/roadmap">
-            <Button variant="secondary" size="sm">
-              Open roadmap
-            </Button>
-          </Link>
-          <Link href="/roadmap/paths">
-            <Button variant="ghost" size="sm">
-              Compare tracks
-            </Button>
-          </Link>
+          <h2 id="dashboard-roadmap-heading">{heading}</h2>
+          <p className={styles.heroDescription}>
+            {!hasPlan
+              ? "Choose a track, tell us what you already know, and fit the curriculum to your study hours."
+              : nextLesson
+                ? `${phaseTitle(nextLesson.phaseSlug)} (${formatMinutes(nextLesson.allocatedMinutes)})`
+                : "Open your timeline to review your plan and see what’s coming up."}
+          </p>
+          <div className={styles.heroActions}>
+            {!hasPlan ? (
+              <Link href="/onboarding" className={styles.primary} data-testid="dashboard-start-onboarding">
+                Build my roadmap <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            ) : nextLesson ? (
+              <Link href={`/curriculum/${nextLesson.occurrenceId}`} className={styles.primary} data-testid="dashboard-continue-lesson">
+                Continue lesson <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            ) : (
+              <Link href="/roadmap" className={styles.primary}>Open roadmap <ArrowRight size={16} aria-hidden="true" /></Link>
+            )}
+            {nextLesson ? (
+              <Link href="/roadmap" className={styles.heroLink}>Open roadmap</Link>
+            ) : !hasPlan && (
+              <Link href="/curriculum" className={styles.heroLink}>Browse curriculum</Link>
+            )}
+          </div>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+      {hasPlan && (
+        <div className={styles.planFooter}>
+          <div className={styles.planProgress}>
+            <div>
+              <strong>{progress.completedRequired} of {progress.totalRequired} planned lessons complete</strong>
+              <span>{progress.percent}%</span>
+            </div>
+            <progress value={progress.percent} max={100} aria-label="Roadmap progress" />
+          </div>
+          <dl className={styles.planFacts}>
+            <div><dt>This week</dt><dd>{weekView.items.length} tasks left</dd></div>
+            <div><dt>Projected finish</dt><dd>{progress.projectedEnd ? formatLongDate(progress.projectedEnd) : "—"}</dd></div>
+            <div><dt>Plan workload</dt><dd>{formatMinutes(progress.analysis?.requiredMinutes ?? plan.summary.totalMinutes)}</dd></div>
+          </dl>
+          <div className={styles.planMeta}>
+            <span>{PACE_LABEL[progress.pace]}, {progress.analysis?.feasibility ?? "achievable"}, {weekView.overdueCount} overdue</span>
+            <Link href="/roadmap/paths" className={styles.textLink}>Compare tracks</Link>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }

@@ -13,24 +13,50 @@ const LABELS: Record<string, string> = {
   sync_error: "Sync error",
 };
 
+const STATE_STYLES: Record<string, { pill: string; dot: string }> = {
+  synced: {
+    pill: "border-status-success/40 bg-status-success/10 text-status-success",
+    dot: "bg-status-success",
+  },
+  syncing: {
+    pill: "border-action/40 bg-action/10 text-action",
+    dot: "bg-action",
+  },
+  pending: {
+    pill: "border-status-warning/40 bg-status-warning/10 text-status-warning",
+    dot: "bg-status-warning",
+  },
+  conflict: {
+    pill: "border-status-warning/40 bg-status-warning/10 text-status-warning",
+    dot: "bg-status-warning",
+  },
+  offline: {
+    pill: "border-status-error/40 bg-status-error/10 text-status-error",
+    dot: "bg-status-error",
+  },
+  sync_error: {
+    pill: "border-status-error/40 bg-status-error/10 text-status-error",
+    dot: "bg-status-error",
+  },
+  local_only: {
+    pill: "border-depth/40 bg-depth/10 text-depth",
+    dot: "bg-depth",
+  },
+  never_synced: {
+    pill: "border-depth/40 bg-depth/10 text-depth",
+    dot: "bg-depth",
+  },
+};
+
 export function SyncStatusBadge() {
   const { status } = useSyncStatus();
+  const style = STATE_STYLES[status] ?? STATE_STYLES.local_only;
   return (
     <div
       data-testid="sync-status"
-      className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-muted border border-border text-[11px] text-muted-foreground font-medium"
+      className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-semibold ${style.pill}`}
     >
-      <span
-        className={
-          status === "synced"
-            ? "h-2 w-2 rounded-full bg-status-success"
-            : status === "offline" || status === "sync_error"
-              ? "h-2 w-2 rounded-full bg-status-error"
-              : status === "conflict" || status === "pending"
-                ? "h-2 w-2 rounded-full bg-status-warning"
-                : "h-2 w-2 rounded-full bg-accent-cyan"
-        }
-      />
+      <span className={`h-2 w-2 rounded-full ${style.dot}`} aria-hidden="true" />
       <span>{LABELS[status]}</span>
     </div>
   );

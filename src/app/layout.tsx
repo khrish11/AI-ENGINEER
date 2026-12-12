@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "../styles/globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SyncCoordinator } from "@/components/sync-coordinator";
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
 
-const inter = Inter({
-  variable: "--font-inter",
+const display = Space_Grotesk({
+  variable: "--font-display",
   subsets: ["latin"],
   display: "swap",
 });
@@ -28,8 +28,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={`${inter.variable} ${jetbrains.variable} font-sans`}>
+    <html lang="en" className="dark" suppressHydrationWarning>
+      <body className={`${display.variable} ${jetbrains.variable} font-sans`}>
         <ThemeProvider>
           {/* SessionProvider intentionally not mounted: no client code consumes
               useSession(), and Auth.js v5-beta's provider drives the repeated

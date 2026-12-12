@@ -4,7 +4,6 @@ import * as React from "react";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Search,
@@ -13,13 +12,10 @@ import {
   Code2,
   HelpCircle,
   FileCode2,
-  ArrowRight,
-  Filter,
 } from "lucide-react";
 import type { LessonSummary } from "@/lib/curriculum/service";
 import { useAllLessonProgress } from "@/hooks/useProgressOverview";
 import { lessonStatusLabel } from "@/lib/progress/completion";
-import { PhaseProgressSummary } from "@/components/curriculum/phase-progress-summary";
 
 interface PhaseLessonListProps {
   phaseSlug: string;
@@ -80,66 +76,48 @@ export function PhaseLessonList({ phaseSlug, lessons }: PhaseLessonListProps) {
 
   return (
     <div className="space-y-6">
-      <PhaseProgressSummary lessonIds={lessons.map((lesson) => lesson.id)} />
-
-      {/* Search & Filters Toolbar */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 p-4 rounded-xl border border-border bg-card/60 backdrop-blur-sm">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+      <div className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,1fr)_11rem_11rem]">
+        <label className="relative block sm:col-span-2 xl:col-span-1">
+          <span className="mb-1.5 block text-sm font-medium">Search lessons</span>
+          <Search aria-hidden="true" className="pointer-events-none absolute bottom-3.5 left-3 h-4 w-4 text-muted-foreground" />
           <Input
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={`Search ${lessons.length} lessons in this phase...`}
-            className="pl-9 h-9 text-xs"
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder={`Search ${lessons.length} lessons in this phase…`}
+            className="h-11 bg-card pl-9 text-base sm:text-sm"
           />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Difficulty Filter */}
-          <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-lg text-xs">
-            <span className="text-[11px] font-medium text-muted-foreground px-2">Level:</span>
-            {["all", "beginner", "intermediate", "advanced"].map((diff) => (
-              <button
-                key={diff}
-                onClick={() => setSelectedDifficulty(diff)}
-                className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors capitalize ${
-                  selectedDifficulty === diff
-                    ? "bg-background text-foreground shadow-xs font-semibold"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {diff}
-              </button>
-            ))}
-          </div>
-
-          {/* Feature Filter */}
-          <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-lg text-xs">
-            <Filter className="w-3 h-3 text-muted-foreground ml-1.5" />
-            {["all", "code", "quiz", "notebook"].map((f) => (
-              <button
-                key={f}
-                onClick={() => setSelectedFilter(f)}
-                className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors capitalize ${
-                  selectedFilter === f
-                    ? "bg-background text-foreground shadow-xs font-semibold"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
-        </div>
+        </label>
+        <label className="grid min-w-0 gap-1.5 text-sm font-medium">
+          Difficulty
+          <select value={selectedDifficulty} onChange={(event) => setSelectedDifficulty(event.target.value)}
+            className="h-11 rounded-lg border border-input bg-card px-2.5 text-base font-normal text-foreground sm:text-sm">
+            <option value="all">All levels</option>
+            <option value="beginner">Beginner</option>
+            <option value="intermediate">Intermediate</option>
+            <option value="advanced">Advanced</option>
+          </select>
+        </label>
+        <label className="grid min-w-0 gap-1.5 text-sm font-medium">
+          Format
+          <select value={selectedFilter} onChange={(event) => setSelectedFilter(event.target.value)}
+            className="h-11 rounded-lg border border-input bg-card px-2.5 text-base font-normal text-foreground sm:text-sm">
+            <option value="all">All formats</option>
+            <option value="code">Code</option>
+            <option value="quiz">Quiz</option>
+            <option value="notebook">Notebook</option>
+          </select>
+        </label>
       </div>
 
       {/* Progress status filters */}
-      <div className="flex flex-wrap items-center gap-1.5" data-testid="lesson-status-filters">
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter lessons by progress" data-testid="lesson-status-filters">
         {STATUS_FILTERS.map((filter) => (
           <button
             key={filter.id}
+            type="button"
+            aria-pressed={selectedStatus === filter.id}
             onClick={() => setSelectedStatus(filter.id)}
-            className={`px-2.5 py-1 rounded-full border text-[11px] font-medium transition-colors ${
+            className={`min-h-10 px-3 py-1 rounded-full border text-xs font-medium transition-colors ${
               selectedStatus === filter.id
                 ? "border-accent-cyan bg-accent-cyan/10 text-accent-cyan"
                 : "border-border bg-surface text-muted-foreground hover:text-foreground"
@@ -152,7 +130,7 @@ export function PhaseLessonList({ phaseSlug, lessons }: PhaseLessonListProps) {
 
       {/* Results Header */}
       <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>
+        <span role="status">
           Showing <strong className="text-foreground">{filteredLessons.length}</strong> of {lessons.length} lessons
         </span>
         {(searchQuery ||
@@ -166,7 +144,7 @@ export function PhaseLessonList({ phaseSlug, lessons }: PhaseLessonListProps) {
               setSelectedFilter("all");
               setSelectedStatus("all");
             }}
-            className="text-accent-cyan hover:underline"
+            className="min-h-10 text-accent-cyan hover:underline"
           >
             Reset filters
           </button>
@@ -186,8 +164,8 @@ export function PhaseLessonList({ phaseSlug, lessons }: PhaseLessonListProps) {
         </Card>
       ) : (
         <div className="grid gap-3">
-          {filteredLessons.map((lesson, idx) => {
-            const displayIndex = String(idx + 1).padStart(2, "0");
+          {filteredLessons.map((lesson) => {
+            const displayIndex = String(lessons.indexOf(lesson) + 1).padStart(2, "0");
             const lessonUrl = `/curriculum/${phaseSlug}/${lesson.lessonSlug}`;
 
             return (
@@ -198,7 +176,7 @@ export function PhaseLessonList({ phaseSlug, lessons }: PhaseLessonListProps) {
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between p-4 sm:p-5 gap-4">
                   {/* Left: Index + Title + Details */}
                   <div className="flex items-start gap-4 flex-1 min-w-0">
-                    <span className="shrink-0 text-sm font-mono font-bold text-muted-foreground/60 group-hover:text-accent-cyan transition-colors pt-0.5">
+                    <span className="shrink-0 text-sm font-mono font-bold text-muted-foreground group-hover:text-accent-cyan transition-colors pt-0.5" aria-hidden="true">
                       {displayIndex}
                     </span>
 
@@ -206,7 +184,7 @@ export function PhaseLessonList({ phaseSlug, lessons }: PhaseLessonListProps) {
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
                           href={lessonUrl}
-                          className="font-semibold text-sm sm:text-base text-foreground group-hover:text-accent-cyan transition-colors truncate"
+                          className="font-semibold text-sm sm:text-base text-foreground group-hover:text-accent-cyan transition-colors break-words"
                         >
                           {lesson.title}
                         </Link>
@@ -246,7 +224,7 @@ export function PhaseLessonList({ phaseSlug, lessons }: PhaseLessonListProps) {
                       </div>
 
                       {lesson.tagline && (
-                        <p className="text-xs text-muted-foreground line-clamp-1">
+                        <p className="text-sm text-muted-foreground leading-relaxed">
                           {lesson.tagline}
                         </p>
                       )}
@@ -273,7 +251,7 @@ export function PhaseLessonList({ phaseSlug, lessons }: PhaseLessonListProps) {
                         )}
 
                         {lesson.hasNotebook && (
-                          <span className="flex items-center gap-1 text-accent-purple">
+                          <span className="flex items-center gap-1 text-accent-violet">
                             <FileCode2 className="w-3 h-3" />
                             Notebook
                           </span>
@@ -284,7 +262,7 @@ export function PhaseLessonList({ phaseSlug, lessons }: PhaseLessonListProps) {
                             {lesson.languages.slice(0, 3).map((lang) => (
                               <span
                                 key={lang}
-                                className="px-1.5 py-0.2 rounded bg-muted text-[10px] font-mono text-muted-foreground"
+                                className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono text-muted-foreground"
                               >
                                 {lang}
                               </span>
@@ -297,15 +275,9 @@ export function PhaseLessonList({ phaseSlug, lessons }: PhaseLessonListProps) {
 
                   {/* Right: Action button */}
                   <div className="shrink-0 flex items-center justify-end sm:border-l sm:border-border/60 sm:pl-4">
-                    <Link href={lessonUrl}>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        className="group/btn text-xs font-medium gap-1.5 hover:bg-accent-cyan hover:text-white dark:hover:text-black transition-colors"
-                      >
-                        <span>Open Lesson</span>
-                        <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover/btn:translate-x-0.5" />
-                      </Button>
+                    <Link href={lessonUrl} aria-label={`Open Lesson — ${lesson.title}`}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-accent-cyan hover:bg-muted">
+                      Open Lesson
                     </Link>
                   </div>
                 </div>

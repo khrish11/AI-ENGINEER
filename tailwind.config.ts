@@ -39,6 +39,11 @@ const config: Config = {
           cyan: "rgb(var(--accent-cyan) / <alpha-value>)",
           violet: "rgb(var(--accent-violet) / <alpha-value>)",
         },
+        action: {
+          DEFAULT: "rgb(var(--action) / <alpha-value>)",
+          foreground: "rgb(var(--action-foreground) / <alpha-value>)",
+        },
+        depth: "rgb(var(--depth) / <alpha-value>)",
         status: {
           success: "rgb(var(--status-success) / <alpha-value>)",
           warning: "rgb(var(--status-warning) / <alpha-value>)",
@@ -47,7 +52,7 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "system-ui", "sans-serif"],
+        sans: ["var(--font-display)", "system-ui", "sans-serif"],
         mono: ["var(--font-jetbrains)", "monospace"],
       },
       borderRadius: {

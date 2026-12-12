@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
-  variant?: "default" | "surface" | "elevated" | "interactive";
+  variant?: "default" | "surface" | "elevated" | "interactive" | "data";
 }
 
 export const Card = React.forwardRef<HTMLDivElement, CardProps>(
@@ -11,15 +11,18 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
       <div
         ref={ref}
         className={cn(
-          "rounded-xl border transition-all duration-200",
+          "border transition-colors duration-200",
+          variant === "data"
+            ? "rounded-[var(--radius-data)] bg-surface text-surface-foreground border-border border-t-2 border-t-depth/60 tabular-nums"
+            : "rounded-[var(--radius-content)]",
           {
-            "bg-card text-card-foreground border-border shadow-sm":
+            "bg-card text-card-foreground border-border":
               variant === "default",
-            "bg-surface text-surface-foreground border-border shadow-sm":
+            "bg-surface text-surface-foreground border-border":
               variant === "surface",
             "bg-surface text-surface-foreground border-border shadow-md":
               variant === "elevated",
-            "bg-card text-card-foreground border-border hover:border-accent-cyan/50 hover:shadow-md cursor-pointer":
+            "bg-card text-card-foreground border-border hover:border-action/60 cursor-pointer":
               variant === "interactive",
           },
           className

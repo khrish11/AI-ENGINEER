@@ -1,6 +1,21 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("Curriculum Explorer & Lesson Workspace", () => {
+  test("lesson search preserves filtering, limits and literal punctuation", async ({ request }) => {
+    const search = await request.get("/api/v1/lessons", { params: { query: "dev environment", phase: "0", limit: "1" } });
+    expect(search.ok()).toBeTruthy();
+    const body = await search.json();
+    expect(body.total).toBe(1);
+    expect(body.data[0]).toMatchObject({
+      phaseSlug: "00-setup-and-tooling", phaseNumber: 0,
+      slug: "01-dev-environment", title: "Dev Environment",
+    });
+    const punctuation = await request.get("/api/v1/lessons", { params: { query: "%_'", limit: "7" } });
+    expect(punctuation.ok()).toBeTruthy();
+    expect((await punctuation.json()).data).toEqual([]);
+    expect((await request.get("/api/v1/lessons?limit=invalid")).status()).toBe(400);
+  });
+
   test("curriculum browser displays phases and stats", async ({ page }) => {
     await page.goto("/curriculum");
     await expect(page).toHaveTitle(/Curriculum/);

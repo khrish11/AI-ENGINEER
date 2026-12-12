@@ -23,5 +23,10 @@ describe("Card Component", () => {
     const { container } = render(<Card variant="surface">Test</Card>);
     const card = container.firstChild as HTMLElement;
     expect(card?.className).toContain("bg-surface");
+
+    const { container: dataContainer } = render(<Card variant="data">42</Card>);
+    const dataCard = dataContainer.firstChild as HTMLElement;
+    expect(dataCard?.className).toContain("tabular-nums");
+    expect(dataCard?.className).toContain("rounded-[var(--radius-data)]");
   });
 });

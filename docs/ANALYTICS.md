@@ -63,9 +63,11 @@ your learning history", "No study sessions recorded yet", etc.
 (500 lessons · 1,000 resource interactions · 5,000 sessions · 1,000 attempts ·
 100 milestones) measures, per module:
 
-- overview ≈ 116 ms, assessments ≈ 107 ms, skills ≈ 72 ms, review queue ≈ 49 ms
-- portfolio serialization ≈ 0.2 ms
-- slowest single operation: overview (~116 ms)
+- assessments ≈ 60 ms, overview ≈ 55 ms, skills ≈ 46 ms, review queue ≈ 31 ms
+- streaks ≈ 16 ms, study time ≈ 8 ms, achievements ≈ 6 ms
+- portfolio serialization ≈ 0.1 ms
+- slowest single operation: assessments (~60 ms)
+- total core derivation ≈ 229 ms for the whole synthetic dataset
 
 Individual derivations target < 200 ms; the whole-aggregate figure above is for
 a dataset deliberately larger than typical learner histories. Values are

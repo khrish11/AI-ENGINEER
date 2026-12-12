@@ -60,13 +60,13 @@ export default async function ResourcesPage({ searchParams }: ResourcesPageProps
     <PageLayout>
       <div className="container mx-auto px-4 md:px-6 py-6 md:py-8 space-y-8 max-w-7xl">
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-border">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-border">
           <div>
-            <div className="flex flex-wrap items-center gap-2 mb-1">
-              <h1 className="text-3xl font-bold tracking-tight text-foreground">
+            <div className="flex flex-wrap items-center gap-2 mb-1.5">
+              <h1 className="text-4xl font-semibold leading-tight tracking-[-0.055em] text-foreground">
                 Learning Resources
               </h1>
-              <Badge variant="default">Curated Registry</Badge>
+              <Badge variant="secondary">Curated Registry</Badge>
               <Badge variant="success" className="gap-1">
                 <ShieldCheck className="w-3 h-3" /> Vetted Sources
               </Badge>
@@ -78,20 +78,20 @@ export default async function ResourcesPage({ searchParams }: ResourcesPageProps
             </p>
           </div>
 
-          <div className="flex items-center gap-4 shrink-0">
-            <div className="flex items-center gap-2 text-sm">
-              <Library className="w-4 h-4 text-accent-cyan" />
+          <div className="flex items-center gap-5 shrink-0 font-mono text-sm">
+            <div className="flex items-center gap-2">
+              <Library className="w-4 h-4 text-depth" />
               <span className="font-semibold text-foreground">
                 {stats.total}
               </span>
-              <span className="text-muted-foreground">resources</span>
+              <span className="font-sans text-muted-foreground">resources</span>
             </div>
-            <div className="flex items-center gap-2 text-sm">
-              <BookOpen className="w-4 h-4 text-accent-violet" />
+            <div className="flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-depth" />
               <span className="font-semibold text-foreground">
                 {phases.length}
               </span>
-              <span className="text-muted-foreground">phases</span>
+              <span className="font-sans text-muted-foreground">phases</span>
             </div>
           </div>
         </div>

@@ -24,9 +24,9 @@ export function Badge({
       className={cn(
         "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors select-none",
         {
-          "bg-accent-cyan/15 text-accent-cyan border border-accent-cyan/20":
+          "bg-action/15 text-action border border-action/25":
             variant === "default",
-          "bg-accent-violet/15 text-accent-violet border border-accent-violet/20":
+          "bg-depth/10 text-depth border border-depth/25":
             variant === "secondary",
           "border border-border text-foreground bg-transparent":
             variant === "outline",

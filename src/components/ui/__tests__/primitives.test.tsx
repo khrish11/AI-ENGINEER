@@ -106,6 +106,13 @@ describe("Tabs Component", () => {
     fireEvent.click(secondTab);
 
     expect(screen.getByText("Content 2")).toBeTruthy();
+
+    fireEvent.keyDown(secondTab, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "First" }));
+    expect(screen.getByText("Content 1")).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("tab", { name: "First" }), { key: "End" });
+    expect(document.activeElement).toBe(secondTab);
+    expect(secondTab.getAttribute("aria-selected")).toBe("true");
     expect(screen.queryByText("Content 1")).toBeNull();
   });
 });

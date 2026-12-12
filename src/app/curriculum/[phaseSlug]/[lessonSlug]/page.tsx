@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageLayout } from "@/components/page-layout";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { MarkdownViewer } from "@/components/curriculum/markdown-viewer";
@@ -26,7 +25,6 @@ import {
   ExternalLink,
   ChevronLeft,
   ChevronRight,
-  ShieldCheck,
   Video,
   FileText,
   HelpCircle,
@@ -79,7 +77,6 @@ export default async function LessonPage({ params }: LessonPageProps) {
     (r) => r.type === "github_repo" || r.type === "project_starter"
   );
   const mappedProjects = getProjectsForPhase(phaseSlug);
-  const legacyNumberedProjects = mappedProjects.length > 0 ? mappedProjects : [];
 
   // Completion rules adapt to what this specific lesson actually contains.
   const availability = {
@@ -94,111 +91,54 @@ export default async function LessonPage({ params }: LessonPageProps) {
   return (
     <PageLayout>
       <div className="container mx-auto px-4 md:px-6 py-6 space-y-6 max-w-6xl">
-        {/* Sticky Lesson Workspace Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href={`/curriculum/${phaseSlug}`}
-                className="text-xs font-mono font-semibold text-accent-cyan hover:underline"
-              >
-                Phase {String(lesson.phaseNumber).padStart(2, "0")}
-              </Link>
-              <span className="text-muted-foreground/60">•</span>
-              <Badge
-                variant={
-                  lesson.difficulty === "Beginner"
-                    ? "success"
-                    : lesson.difficulty === "Intermediate"
-                      ? "info"
-                      : "warning"
-                }
-              >
-                {lesson.difficulty}
-              </Badge>
-              <Badge variant="muted">{lesson.lessonType}</Badge>
-              <span className="text-xs text-muted-foreground flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5" /> {lesson.estimatedMinutes} mins
-              </span>
+        <header className="space-y-4 border-b border-border pb-6">
+          <nav aria-label="Lesson breadcrumb" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <Link href="/curriculum" className="rounded hover:text-accent-cyan">Curriculum</Link>
+            <ChevronRight size={14} aria-hidden="true" />
+            <Link href={`/curriculum/${phaseSlug}`} className="rounded font-medium text-accent-cyan hover:underline">
+              Phase {String(lesson.phaseNumber).padStart(2, "0")}
+            </Link>
+            {currentIndex >= 0 && <><ChevronRight size={14} aria-hidden="true" /><span>Lesson {currentIndex + 1} of {lessonsList.length}</span></>}
+          </nav>
+          <h1 className="max-w-3xl text-4xl font-semibold leading-tight tracking-[-0.05em] text-foreground lg:text-5xl">{lesson.title}</h1>
+          {lesson.tagline && <p className="max-w-2xl text-base leading-relaxed text-muted-foreground">{lesson.tagline}</p>}
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+              <Badge variant="muted">{lesson.difficulty}</Badge>
+              <span>{lesson.lessonType}</span>
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs"><Clock size={14} aria-hidden="true" />{lesson.estimatedMinutes}m</span>
             </div>
-
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-              {lesson.title}
-            </h1>
-            {lesson.tagline && (
-              <p className="text-xs sm:text-sm text-muted-foreground italic">
-                {lesson.tagline}
-              </p>
-            )}
-          </div>
-
-          {/* Navigation Controls (Prev / Next) */}
-          <div className="flex items-center gap-2 shrink-0">
-            {prevLesson ? (
-              <Link href={`/curriculum/${phaseSlug}/${prevLesson.lessonSlug}`}>
-                <Button size="sm" variant="secondary" className="gap-1 text-xs">
-                  <ChevronLeft className="w-4 h-4" /> Prev
-                </Button>
+            <nav aria-label="Navigate lessons" className="flex items-center gap-2">
+              {prevLesson && (
+                <Link href={`/curriculum/${phaseSlug}/${prevLesson.lessonSlug}`} rel="prev" title={prevLesson.title}
+                  className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-border px-3 text-sm hover:bg-muted">
+                  <ChevronLeft size={16} aria-hidden="true" /> Prev
+                </Link>
+              )}
+              <Link href={nextLesson ? `/curriculum/${phaseSlug}/${nextLesson.lessonSlug}` : `/curriculum/${phaseSlug}`}
+                rel={nextLesson ? "next" : undefined} title={nextLesson?.title}
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-border bg-card px-3 text-sm font-semibold hover:bg-muted">
+                {nextLesson ? <>Next <ChevronRight size={16} aria-hidden="true" /></> : <>Finish Phase <CheckCircle2 size={16} aria-hidden="true" /></>}
               </Link>
-            ) : (
-              <Button size="sm" variant="secondary" disabled className="gap-1 text-xs">
-                <ChevronLeft className="w-4 h-4" /> Prev
-              </Button>
-            )}
-
-            {nextLesson ? (
-              <Link href={`/curriculum/${phaseSlug}/${nextLesson.lessonSlug}`}>
-                <Button size="sm" variant="default" className="gap-1 text-xs">
-                  Next <ChevronRight className="w-4 h-4" />
-                </Button>
-              </Link>
-            ) : (
-              <Link href={`/curriculum/${phaseSlug}`}>
-                <Button size="sm" variant="default" className="gap-1 text-xs">
-                  Finish Phase <CheckCircle2 className="w-4 h-4" />
-                </Button>
-              </Link>
-            )}
+            </nav>
           </div>
-        </div>
+        </header>
 
-        {/* Upstream Attribution Banner */}
-        <div className="p-3.5 rounded-xl bg-muted/40 border border-border/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2.5">
-            <ShieldCheck className="w-4 h-4 text-accent-cyan shrink-0" />
-            <div className="text-muted-foreground">
-              <span>Source: </span>
-              <strong className="text-foreground">{lesson.upstreamAttribution.author}</strong>
-              <span> ({lesson.upstreamAttribution.license})</span>
-              <span className="hidden sm:inline"> • Commit: </span>
-              <code className="hidden sm:inline font-mono px-1 py-0.5 rounded bg-surface border border-border text-[10px]">
-                {lesson.upstreamAttribution.commitSha.slice(0, 8)}
-              </code>
-            </div>
-          </div>
-          <a
-            href={lesson.upstreamAttribution.sourceFileUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-accent-cyan hover:underline font-medium shrink-0"
-          >
-            <span>View Upstream Markdown on GitHub</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
-        </div>
+        <div className="grid min-w-0 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_16.5rem]">
+          <aside aria-labelledby="lesson-activity" className="min-w-0 space-y-4 border-t border-border pt-5 xl:col-start-2 xl:row-start-1 xl:border-l xl:border-t-0 xl:pl-6 xl:pt-0">
+            <h2 id="lesson-activity" className="text-base font-semibold tracking-tight">Your progress</h2>
+            <LessonProgressControls
+              lessonId={lesson.id}
+              title={lesson.title}
+              phaseSlug={phaseSlug}
+              phaseNumber={lesson.phaseNumber}
+              href={lessonHref}
+              availability={availability}
+            />
+          </aside>
 
-        <LessonProgressControls
-          lessonId={lesson.id}
-          title={lesson.title}
-          phaseSlug={phaseSlug}
-          phaseNumber={lesson.phaseNumber}
-          href={lessonHref}
-          availability={availability}
-        />
-
-        {/* Tabbed Lesson Workspace: Overview, Read, Videos, GitHub, Practice, Projects, Notes */}
-        <Tabs defaultValue="read" className="space-y-6">
-          <TabsList className="w-full justify-start overflow-x-auto h-11 p-1">
+          <Tabs defaultValue="read" className="min-w-0 gap-5 xl:col-start-1 xl:row-start-1">
+          <TabsList aria-label="Lesson workspace" className="h-auto min-h-11 w-full flex-wrap justify-start gap-1 rounded-none border-b border-border bg-transparent p-0 pb-1 [&>button]:min-h-10">
             <TabsTrigger value="overview" className="gap-1.5 text-xs sm:text-sm">
               <BookOpen className="w-3.5 h-3.5" /> Overview
             </TabsTrigger>
@@ -250,7 +190,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
 
                 <div className="grid sm:grid-cols-2 gap-4 pt-4 border-t border-border">
                   <div className="space-y-1">
-                    <span className="text-xs font-semibold text-muted-foreground uppercase">
+                    <span className="text-xs font-semibold text-muted-foreground">
                       Languages & Frameworks
                     </span>
                     <div className="flex flex-wrap gap-1.5 pt-1">
@@ -270,7 +210,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
                   </div>
 
                   <div className="space-y-1">
-                    <span className="text-xs font-semibold text-muted-foreground uppercase">
+                    <span className="text-xs font-semibold text-muted-foreground">
                       Permanent Canonical Identity
                     </span>
                     <p className="text-xs font-mono text-muted-foreground pt-1 truncate">
@@ -284,9 +224,11 @@ export default async function LessonPage({ params }: LessonPageProps) {
 
           {/* Tab 2: Read (Markdown with Math, Headings, and Code blocks) */}
           <TabsContent value="read" className="space-y-6">
-            <Card className="p-6 md:p-8">
-              <MarkdownViewer content={lesson.markdownContent} />
-            </Card>
+            <div className="min-w-0 bg-surface/60 px-4 py-6 sm:px-8 sm:py-9 border border-border/70 rounded-[var(--radius-content)]">
+              <article className="mx-auto max-w-[68ch]" aria-label="Lesson reading">
+                <MarkdownViewer content={lesson.markdownContent} />
+              </article>
+            </div>
           </TabsContent>
 
           {/* Tab 3: Videos (curated) */}
@@ -308,10 +250,8 @@ export default async function LessonPage({ params }: LessonPageProps) {
                   Video resources for this lesson are still being curated. Browse
                   the full registry for alternatives across the curriculum.
                 </p>
-                <Link href="/resources?type=youtube_video">
-                  <Button variant="secondary" size="sm">
-                    Browse Video Library
-                  </Button>
+                <Link href="/resources?type=youtube_video" className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm font-medium hover:bg-muted">
+                  Browse Video Library
                 </Link>
               </Card>
             )}
@@ -321,7 +261,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
           <TabsContent value="github" className="space-y-6">
             {repoResources.length > 0 && (
               <div className="space-y-3">
-                <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                <h3 className="text-sm font-semibold text-muted-foreground">
                   Referenced Repositories
                 </h3>
                 <ResourceList
@@ -368,7 +308,15 @@ export default async function LessonPage({ params }: LessonPageProps) {
           <TabsContent value="notes" className="space-y-6">
             <NotesWorkspace lessonId={lesson.id} lessonTitle={lesson.title} />
           </TabsContent>
-        </Tabs>
+          </Tabs>
+        </div>
+        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border py-4 text-xs text-muted-foreground">
+          <p>{lesson.upstreamAttribution.author} · {lesson.upstreamAttribution.license} · <code className="font-mono">{lesson.upstreamAttribution.commitSha.slice(0, 8)}</code></p>
+          <a href={lesson.upstreamAttribution.sourceFileUrl} target="_blank" rel="noopener noreferrer"
+            className="inline-flex min-h-10 items-center gap-1.5 font-medium text-accent-cyan underline-offset-4 hover:underline">
+            View source on GitHub <ExternalLink size={13} aria-hidden="true" />
+          </a>
+        </footer>
       </div>
     </PageLayout>
   );

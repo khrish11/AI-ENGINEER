@@ -37,9 +37,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           "inline-flex items-center justify-center font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 select-none",
           {
             // Variants
-            "bg-cyan-700 text-white hover:bg-cyan-800 shadow-sm active:scale-[0.98]":
+            "bg-accent-cyan text-[rgb(var(--accent-cyan-foreground))] hover:brightness-95 shadow-sm active:scale-[0.98]":
               variant === "default",
-            "bg-violet-700 text-white hover:bg-violet-800 shadow-sm active:scale-[0.98]":
+            "bg-accent-violet text-[rgb(var(--accent-violet-foreground))] hover:brightness-95 shadow-sm active:scale-[0.98]":
               variant === "accent",
             "bg-surface text-foreground border border-border hover:bg-muted active:scale-[0.98]":
               variant === "secondary",
@@ -47,7 +47,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
               variant === "outline",
             "text-foreground hover:bg-muted active:scale-[0.98]":
               variant === "ghost",
-            "bg-status-error text-white hover:bg-status-error/90 shadow-sm active:scale-[0.98]":
+            "bg-status-error text-white dark:text-[#391518] hover:brightness-95 shadow-sm active:scale-[0.98]":
               variant === "destructive",
             "text-accent-cyan underline-offset-4 hover:underline p-0 h-auto font-normal":
               variant === "link",

@@ -2,27 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  CardFooter,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { BookOpen, CheckCircle, Clock, GitCommit, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  BookOpen,
-  Clock,
-  Search,
-  CheckCircle,
-  ArrowRight,
-  ShieldCheck,
-  GitCommit,
-} from "lucide-react";
 import { useAllLessonProgress } from "@/hooks/useProgressOverview";
 
 export interface PhaseDisplayData {
@@ -53,7 +34,6 @@ export function CurriculumExplorerClient({
 }: CurriculumExplorerClientProps) {
   const [searchQuery, setSearchQuery] = React.useState("");
   const [selectedTier, setSelectedTier] = React.useState<string>("all");
-  const isLoading = false;
   const { progress } = useAllLessonProgress();
 
   const phaseCounts = React.useMemo(() => {
@@ -75,7 +55,7 @@ export function CurriculumExplorerClient({
         q === "" ||
         phase.title.toLowerCase().includes(q) ||
         phase.description.toLowerCase().includes(q) ||
-        String(phase.number).includes(q) ||
+        `phase ${String(phase.number).padStart(2, "0")}`.includes(q) ||
         phase.topics.some((t) => t.toLowerCase().includes(q));
 
       const matchesTier =
@@ -85,249 +65,151 @@ export function CurriculumExplorerClient({
     });
   }, [initialPhases, searchQuery, selectedTier]);
 
+  const [flat, setFlat] = React.useState(false);
+  const currentPhase = initialPhases.find(phase => (phaseCounts.get(phase.slug)?.completed ?? 0) < phase.lessonCount)?.slug;
+  const hasFilter = Boolean(searchQuery || selectedTier !== "all");
+  function resetFilters() {
+    setSearchQuery("");
+    setSelectedTier("all");
+  }
+
   return (
-    <div className="space-y-8">
-      {/* Page Title & Hero */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-border">
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-3xl font-extrabold tracking-tight text-foreground">
-              Curriculum Explorer
-            </h1>
-            <Badge variant="default" className="font-mono">
-              {stats.phaseCount} Phases
-            </Badge>
-            <Badge variant="secondary" className="font-mono">
-              {stats.lessonCount > 0 ? `${stats.lessonCount} Lessons` : "500+ Lessons"}
-            </Badge>
-            {stats.quizCount > 0 && (
-              <Badge variant="outline" className="font-mono text-accent-cyan border-accent-cyan/30">
-                {stats.quizCount} Quizzes
-              </Badge>
+    <div className="min-w-0 space-y-7">
+      <header className="flex flex-wrap items-end justify-between gap-6 border-b border-border pb-7 pt-2">
+        <div className="max-w-xl">
+          <h1 className="text-4xl font-semibold leading-tight tracking-[-0.055em] text-foreground lg:text-5xl">Curriculum Explorer</h1>
+          <p className="mt-3 max-w-lg text-base leading-relaxed text-muted-foreground">
+            Find a phase by topic or level, then work through its lessons at your own pace.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs text-muted-foreground">
+          <span>{stats.phaseCount} Phases</span>
+          {stats.lessonCount > 0 && <span>{stats.lessonCount} Lessons</span>}
+          {stats.quizCount > 0 && <span>{stats.quizCount} Quizzes</span>}
+        </div>
+      </header>
+
+      <section aria-label="Browse curriculum phases">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+          <div><h2 className="text-2xl font-semibold tracking-tight">Browse phases</h2><p className="mt-1 text-sm text-muted-foreground">Follow the sequence. Every phase is open to explore.</p></div>
+          <div className="relative w-full sm:max-w-sm">
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filter by title, topic or phase"
+              className="h-11 bg-card pl-10 pr-10 text-base sm:text-sm"
+              aria-label="Filter phases"
+            />
+            {searchQuery && (
+              <button type="button" aria-label="Clear search" onClick={() => setSearchQuery("")}
+                className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-lg text-muted-foreground hover:text-foreground">
+                <X aria-hidden="true" size={15} />
+              </button>
             )}
           </div>
-          <p className="text-sm text-muted-foreground max-w-2xl leading-relaxed">
-            An authoritative, progressive AI Engineering learning track designed to transition
-            software engineers to senior AI engineering specialists. Sourced directly from upstream open-source curriculum.
-          </p>
         </div>
 
-        {stats.commitSha && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/50 px-3 py-1.5 rounded-lg border border-border/60">
-            <GitCommit className="w-3.5 h-3.5 text-accent-cyan" />
-            <span>Synced:</span>
-            <code className="font-mono text-[11px] text-foreground font-semibold">
-              {stats.commitSha.slice(0, 7)}
-            </code>
-          </div>
-        )}
-      </div>
-
-      {/* Upstream Attribution Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 px-4 rounded-xl bg-card border border-border/80 text-xs text-muted-foreground shadow-xs">
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-status-success shrink-0" />
-          <span>
-            Curriculum sourced dynamically from{" "}
-            <a
-              href="https://github.com/rohitg00/ai-engineering-from-scratch"
-              target="_blank"
-              rel="noreferrer"
-              className="font-medium text-foreground hover:text-accent-cyan underline"
-            >
-              rohitg00/ai-engineering-from-scratch
-            </a>{" "}
-            under MIT License. Preserved canonical identities and content fingerprints.
-          </span>
-        </div>
-      </div>
-
-      {/* Filter Controls Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filter by title, topic (e.g. PyTorch, RAG, LoRA, CUDA, Docker)..."
-            className="pl-9 h-10 text-xs sm:text-sm"
-            aria-label="Filter phases"
-          />
-        </div>
-
-        {/* Tier buttons */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0" role="group" aria-label="Filter by tier">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by tier">
           {["all", "foundations", "intermediate", "advanced", "mastery"].map((tier) => (
-            <Button
-              key={tier}
-              variant={selectedTier === tier ? "default" : "secondary"}
-              size="sm"
-              onClick={() => setSelectedTier(tier)}
-              className="capitalize text-xs whitespace-nowrap h-9"
-              type="button"
-              aria-pressed={selectedTier === tier}
-            >
+            <button key={tier} type="button" aria-pressed={selectedTier === tier} onClick={() => setSelectedTier(tier)}
+              className={`min-h-10 rounded-full border px-4 text-sm font-medium capitalize transition-colors ${selectedTier === tier ? "border-accent-cyan bg-accent-cyan text-[rgb(var(--action-foreground))]" : "border-border bg-transparent text-muted-foreground hover:border-foreground/50 hover:text-foreground"}`}>
               {tier}
-            </Button>
+            </button>
           ))}
         </div>
-      </div>
-
-      {/* Phases Grid or Skeleton */}
-      {isLoading ? (
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6" aria-busy="true">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-64 rounded-xl" />
-          ))}
-        </div>
-      ) : filteredPhases.length === 0 ? (
-        <Card variant="surface" className="text-center p-12 border-dashed">
-          <div className="w-12 h-12 rounded-full bg-muted text-muted-foreground flex items-center justify-center mx-auto mb-3">
-            <Search className="w-6 h-6" />
-          </div>
-          <h3 className="text-lg font-semibold mb-1">No matching phases found</h3>
-          <p className="text-sm text-muted-foreground mb-4">
-            No curriculum phases match &ldquo;{searchQuery}&rdquo;. Try clearing filters.
+        <div className="my-4 flex min-h-8 items-center justify-between gap-4">
+          <p role="status" className="text-sm text-muted-foreground">
+            {filteredPhases.length} of {initialPhases.length} phases
           </p>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              setSearchQuery("");
-              setSelectedTier("all");
-            }}
-          >
-            Reset Filters
-          </Button>
-        </Card>
-      ) : (
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredPhases.map((phase) => {
-            const counts = phaseCounts.get(phase.slug) ?? { started: 0, completed: 0 };
-            const isCompleted = phase.lessonCount > 0 && counts.completed >= phase.lessonCount;
-            const isInProgress = !isCompleted && counts.started > 0;
-
-            return (
-              <Card
-                key={phase.number}
-                variant="interactive"
-                className={`flex flex-col justify-between group transition-all duration-200 border-border hover:border-accent-cyan/60 ${
-                  isInProgress ? "border-accent-cyan/50 bg-accent-cyan/[0.02]" : ""
-                }`}
-              >
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-xs font-bold text-accent-cyan">
-                        Phase {String(phase.number).padStart(2, "0")}
-                      </span>
-                      <Badge
-                        variant={
-                          phase.tier === "Foundations"
-                            ? "default"
-                            : phase.tier === "Intermediate"
-                            ? "secondary"
-                            : phase.tier === "Advanced"
-                            ? "warning"
-                            : "error"
-                        }
-                        className="text-[10px]"
-                      >
-                        {phase.tier}
-                      </Badge>
-                    </div>
-
-                    {isCompleted ? (
-                      <span className="flex items-center gap-1 text-[11px] font-semibold text-status-success">
-                        <CheckCircle className="w-3.5 h-3.5" /> Done
-                      </span>
-                    ) : isInProgress ? (
-                      <span className="flex items-center gap-1 text-[11px] font-semibold text-accent-cyan animate-pulse">
-                        In Progress
-                      </span>
-                    ) : null}
-                  </div>
-
-                  <CardTitle className="text-lg font-bold group-hover:text-accent-cyan transition-colors leading-snug">
-                    {phase.title}
-                  </CardTitle>
-                  <CardDescription className="line-clamp-2 mt-1.5 text-xs text-muted-foreground leading-relaxed">
-                    {phase.description}
-                  </CardDescription>
-                </CardHeader>
-
-                <CardContent className="space-y-4">
-                  {/* Topics badges */}
-                  <div className="flex flex-wrap gap-1.5">
-                    {phase.topics.map((topic) => (
-                      <span
-                        key={topic}
-                        className="text-[10px] px-2 py-0.5 rounded-md bg-muted text-muted-foreground font-mono"
-                      >
-                        {topic}
-                      </span>
-                    ))}
-                  </div>
-
-                  {/* Stats */}
-                  <div className="space-y-1.5 pt-2 border-t border-border/50">
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <BookOpen className="w-3.5 h-3.5 text-accent-cyan" />
-                        <strong className="text-foreground">
-                          {counts.completed} / {phase.lessonCount}
-                        </strong>
-                        lessons completed
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-accent-cyan" />
-                        ~{phase.estimatedHours} hrs
-                      </span>
-                    </div>
-                    {(() => {
-                      const percent = Math.min(
-                        100,
-                        phase.lessonCount > 0
-                          ? Math.round((counts.completed / phase.lessonCount) * 100)
-                          : 0
-                      );
-                      return (
-                        <div
-                          className="h-1.5 w-full rounded-full bg-muted overflow-hidden"
-                          role="progressbar"
-                          aria-valuenow={percent}
-                          aria-valuemin={0}
-                          aria-valuemax={100}
-                          aria-label={`Phase ${phase.number} lesson progress`}
-                        >
-                          <div
-                            className="h-full rounded-full bg-accent-cyan transition-all"
-                            style={{ width: `${percent}%` }}
-                          />
-                        </div>
-                      );
-                    })()}
-                  </div>
-                </CardContent>
-
-                <CardFooter className="pt-2 border-t border-border">
-                  <Link href={`/curriculum/${phase.slug}`} className="w-full">
-                    <Button
-                      variant={isInProgress ? "default" : "secondary"}
-                      size="sm"
-                      className="w-full justify-between group/btn text-xs font-semibold"
-                    >
-                      <span>{isInProgress ? "Resume Phase" : "Explore Phase"}</span>
-                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover/btn:translate-x-1" />
-                    </Button>
-                  </Link>
-                </CardFooter>
-              </Card>
-            );
-          })}
+          {hasFilter && filteredPhases.length > 0 && (
+            <button type="button" onClick={resetFilters} className="min-h-9 text-sm font-medium text-accent-cyan underline-offset-4 hover:underline">
+              Reset filters
+            </button>
+          )}
         </div>
-      )}
+
+        {filteredPhases.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-border bg-card px-5 py-14 text-center">
+            <Search className="mx-auto mb-3 h-6 w-6 text-muted-foreground" aria-hidden="true" />
+            <h3 className="text-lg font-semibold">No matching phases found</h3>
+            <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">Try another topic or clear your filters to see the full curriculum.</p>
+            <button type="button" onClick={resetFilters} className="mt-4 min-h-11 rounded-lg border border-border px-4 text-sm font-semibold hover:bg-muted">Reset Filters</button>
+          </div>
+        ) : (
+          <div>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+            <button
+              type="button"
+              aria-pressed={flat}
+              onClick={() => setFlat(!flat)}
+              className="inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-border bg-surface px-3.5 text-sm font-medium text-foreground transition-colors hover:border-action hover:text-action"
+            >
+              {flat ? "Show spine view" : "Show flat list"}
+            </button>
+            <div className="hidden md:flex flex-wrap items-center gap-4 text-xs text-muted-foreground" aria-hidden="true">
+              <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 bg-action" /> Completed / Current</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 border border-depth bg-background" /> Ahead on path</span>
+            </div>
+          </div>
+            <ol className={`phase-sequence ${flat ? "phase-flat" : ""}`} aria-label="Ordered curriculum phases">
+              {filteredPhases.map((phase) => {
+                const { started, completed } = phaseCounts.get(phase.slug) ?? { started: 0, completed: 0 };
+                const isComplete = phase.lessonCount > 0 && completed >= phase.lessonCount;
+                const isCurrent = phase.slug === currentPhase;
+                const percent = phase.lessonCount > 0 ? Math.min(100, Math.round(completed / phase.lessonCount * 100)) : 0;
+                return (
+                  <li key={phase.slug} data-state={isComplete ? "complete" : isCurrent ? "current" : "future"}>
+                    <article className="phase-surface group relative min-w-0 p-5 sm:p-6">
+                      <div className="phase-marker" aria-hidden="true">{String(phase.number).padStart(2, "0")}</div>
+                      <div className="mb-4 flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-semibold text-action">Phase <span className="font-mono">{String(phase.number).padStart(2, "0")}</span></span>
+                        <span aria-hidden="true" className="h-3 w-px bg-border" />
+                        <span className="text-muted-foreground">{phase.tier}</span>
+                        {phase.number > 0 && (
+                          <>
+                            <span aria-hidden="true" className="h-3 w-px bg-border" />
+                            <span className="text-muted-foreground">Builds on Phase <span className="font-mono">{String(phase.number - 1).padStart(2, "0")}</span></span>
+                          </>
+                        )}
+                        {isComplete ? <span className="ml-auto flex items-center gap-1 font-medium text-action"><CheckCircle size={14} /> Done</span>
+                          : isCurrent ? <span className="ml-auto font-medium text-action">{started > 0 ? "In Progress" : "Up next"}</span>
+                            : started > 0 && <span className="ml-auto font-medium text-action">In Progress</span>}
+                      </div>
+                      <h3 className="text-xl font-semibold leading-snug tracking-tight text-foreground group-hover:text-accent-cyan">{phase.title}</h3>
+                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{phase.description}</p>
+                      <details className="mt-3"><summary className="min-h-10 cursor-pointer text-sm font-medium">Topics in this phase</summary>
+                        <ul aria-label="Topics" className="mt-4 flex flex-wrap gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+                          {phase.topics.map((topic) => <li key={topic} className="rounded-md bg-muted px-2 py-1">{topic}</li>)}
+                        </ul></details>
+                      <div className="mt-auto pt-5">
+                        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <span className="inline-flex items-center gap-1.5"><BookOpen size={14} aria-hidden="true" />{completed} / {phase.lessonCount} lessons completed</span>
+                            <span className="inline-flex items-center gap-1.5"><Clock size={14} aria-hidden="true" />~{phase.estimatedHours} hrs</span>
+                          </div>
+                          <Link href={`/curriculum/${phase.slug}`} aria-label={`${started && !isComplete ? "Resume Phase" : "Explore Phase"} — ${phase.title}`}
+                            className="inline-flex min-h-10 items-center gap-2 rounded text-sm font-semibold text-accent-cyan focus-visible:outline-offset-4">
+                            {started > 0 && !isComplete ? "Resume Phase" : "Explore Phase"}
+                          </Link>
+                        </div>
+                        <div role="progressbar" aria-label={`Phase ${phase.number} lesson progress`} aria-valuenow={percent}
+                          aria-valuemin={0} aria-valuemax={100} className="mt-1.5 h-1 overflow-hidden rounded-full bg-muted">
+                          <div className="h-full bg-accent-cyan" style={{ width: `${percent}%` }} />
+                        </div>
+                      </div>
+                    </article></li>
+                );
+              })}
+            </ol></div>
+        )}
+      </section>
+
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border py-4 text-xs leading-relaxed text-muted-foreground">
+        <p>Curriculum by <a href="https://github.com/rohitg00/ai-engineering-from-scratch" target="_blank" rel="noreferrer" className="font-medium text-foreground underline decoration-border underline-offset-4 hover:text-accent-cyan">Rohit Ghumare and contributors</a> · MIT License</p>
+        {stats.commitSha && <span className="flex items-center gap-1.5 font-mono"><GitCommit size={14} aria-hidden="true" /> Revision {stats.commitSha.slice(0, 7)}</span>}
+      </footer>
     </div>
   );
 }

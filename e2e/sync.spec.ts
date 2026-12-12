@@ -56,6 +56,7 @@ async function gotoSettingsHydrated(page: Page) {
   );
   await page.goto("/settings");
   await hydrated;
+  await page.getByRole("tab", { name: "Sync", exact: true }).click();
 }
 
 /** Intercept only POST /api/sync/v1 with a server error; everything else
