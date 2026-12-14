@@ -396,6 +396,24 @@ Rollback procedure:
 
 ## 18. Final independent audit and verdict
 
-Senior-engineering/security/QA review found the last confirmed release blockers and fixed them. Final evidence shows the corrected candidate satisfies all independently executable local release checks. No commit, push, merge, deployment, production learner-data mutation, or destructive Git/database operation was performed.
+Senior-engineering/security/QA review found the last confirmed release blockers and fixed them. Final evidence shows the corrected candidate satisfies all independently executable local release checks. At the time of that local audit, no commit, push, merge, deployment, production learner-data mutation, or destructive Git/database operation had been performed.
 
 Final verdict: **BLOCKED - MANUAL AUTHENTICATION REQUIRED**
+
+## 19. Conditional staging release execution
+
+The owner subsequently authorized commit, branch push, PR creation, and isolated Vercel Preview deployment only.
+
+- Final pre-commit staged fingerprint: `87461e8e6357d8234b925b7f4f904a0a27d09d41170fe962f27d0ad293d82fb6`.
+- Release commit: `ba7e7f88f0ea445e9ca7e9d0d6c529b6bd6cb274`.
+- Branch: `codex/learning-continuity`.
+- PR: https://github.com/khrish11/AI-ENGINEER/pull/15 targeting `main`; not merged and auto-merge not enabled.
+- Hosted checks passed on the release commit: `validate`, `e2e`, dependency `audit`, Vercel Preview, Vercel Preview Comments, and Devin Review.
+- Ready Preview deployment: `dpl_AUR2kU1HpmnKjx8FgcFXfLfvCxzq` at `https://ai-engineer-lyaoqutdy-girishs-projects-b67cdbb2.vercel.app`.
+- Stable branch Preview URL: `https://ai-engineer-os-git-codex-learn-88a22f-girishs-projects-b67cdbb2.vercel.app`.
+- Preview database: isolated empty Neon database `ai_engineer_preview` in non-production project `purple-voice-49313085`; migrated and seeded with 20 phases, 542 canonical lessons, 152 resources, and 299 lesson-resource mappings. Before acceptance it contained 0 users and 0 learner-progress rows.
+- Preview environment variables are Preview-scoped for `DATABASE_URL`, `AUTH_SECRET`, `AUTH_TRUST_HOST`, and `AUTH_URL`; production database/auth variables remain separate Production-only entries.
+- Hosted unauthenticated verification passed: health endpoints 200, phase API returns all 20 phases, sign-in-gated routes render, no Vercel runtime errors were reported.
+- Manual acceptance blocker: no separate Google OAuth client is configured for Preview, so `/api/auth/status` reports `configured:false` and `providers:[]`. Production Google OAuth credentials were not copied. Configure a staging OAuth client and its redirect URI before disposable-account acceptance.
+
+Production promotion remains prohibited until the owner gives separate explicit production-release authorization after successful isolated acceptance.

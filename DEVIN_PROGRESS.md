@@ -349,9 +349,9 @@ Final local verdict: **BLOCKED - MANUAL AUTHENTICATION REQUIRED**. All local che
 
 - Staging procedure, environment contract, commit staging set, commit message, PR description, disposable-account acceptance checklist, promotion checks, monitoring, rollback triggers, and rollback procedure are documented in `LEARNING_IMPROVEMENT_REVIEW.md` sections 14–18.
 - Proposed branch/PR: `codex/learning-continuity` → `main`, Preview deployment only until owner approval.
-- Authorization boundary: no commit, push, merge, deployment, production-data mutation, destructive operation, paid service, or credential exposure has occurred.
+- Authorization boundary at that time: no commit, push, merge, deployment, production-data mutation, destructive operation, paid service, or credential exposure had occurred.
 
-Next required action: owner must explicitly approve the proposed file set, commit/push, and isolated Preview deployment; then use only the designated disposable Google account for staging acceptance.
+Next required action after that checkpoint was owner authorization for the proposed file set, commit/push, and isolated Preview deployment; that authorization was subsequently granted conditionally.
 
 Candidate fingerprints are recorded in `reports/ui-review/devin-candidate-fingerprint.txt`; recompute them immediately before any authorized commit because these documentation files may change.
 
@@ -363,3 +363,21 @@ Candidate fingerprints are recorded in `reports/ui-review/devin-candidate-finger
 - Candidate lockfile check: `npm ci` succeeded and restored the verified dependency tree with **4 moderate development-only esbuild advisories** and **0 production vulnerabilities**.
 - Decision: include `package-lock.json`; excluding it would regress resolved dependency advisories and produce a dependency tree materially different from the verified candidate.
 - Release verification with the included candidate lockfile is running via `npm run validate:full` in the isolated worktree (`../validate-full-release-lock.log`).
+
+## Conditional staging release execution checkpoint — 2026-12-14T18:05Z
+
+- Isolated release-worktree verification completed green: production build passed and the full Playwright run finished **195 passed / 0 failed / 2 intentional skips**.
+- Final staged-release fingerprint before commit: `87461e8e6357d8234b925b7f4f904a0a27d09d41170fe962f27d0ad293d82fb6` (`sha256(git diff --cached --binary)`).
+- Staged inventory: exactly 92 files — 82 tracked modifications plus 10 new project files. `COPILOT_PROGRESS.md` remained untracked and excluded. Staged secret scan: 0 matches; `git diff --cached --check`: clean.
+- Release commit created: `ba7e7f88f0ea445e9ca7e9d0d6c529b6bd6cb274`. The first attempt to push was rejected by GitHub email privacy; the unpushed commit identity was corrected to the repository account no-reply address without changing file contents.
+- Branch pushed: `codex/learning-continuity`.
+- Pull request opened: https://github.com/khrish11/AI-ENGINEER/pull/15 targeting `main`. No merge or auto-merge was enabled.
+- Hosted checks on that commit passed: `validate` 2m32s, `e2e` 3m23s, dependency `audit` 29s, Vercel Preview, Vercel Preview Comments, and Devin Review.
+- Vercel deployment `dpl_AUR2kU1HpmnKjx8FgcFXfLfvCxzq` is READY and its metadata matches commit `ba7e7f88f0ea445e9ca7e9d0d6c529b6bd6cb274` on `codex/learning-continuity`.
+- Stable branch Preview URL: `https://ai-engineer-os-git-codex-learn-88a22f-girishs-projects-b67cdbb2.vercel.app`.
+- Initial immutable deployment URL: `https://ai-engineer-lyaoqutdy-girishs-projects-b67cdbb2.vercel.app`.
+- Preview database isolation evidence: new empty Neon database `ai_engineer_preview` in non-production project `purple-voice-49313085` / branch `br-broad-dream-bezb188f`; migrations applied; seed data contains 20 phases, 542 canonical lessons, 152 resources, and 299 lesson-resource mappings; `users = 0` and `user_lesson_progress = 0`, confirming no production learner records were copied.
+- Preview environment evidence: Vercel now has Preview-only `DATABASE_URL`, `AUTH_SECRET`, `AUTH_TRUST_HOST`, `AUTH_URL`, and Preview URL configuration. Production `DATABASE_URL`/`AUTH_SECRET` entries remained separate Production-only entries; production environment variables were not overwritten.
+- Hosted unauthenticated verification: `/api/health/live` 200, `/api/health/ready` 200, `/api/v1/phases` 200 with all 20 phases, protected dashboard/roadmap/curriculum routes render the sign-in gate, and Vercel runtime errors report none.
+- Manual authentication blocker: Preview currently has no Google OAuth client configured (`/api/auth/status` returns `configured:false`, `providers:[]`). The production Google OAuth credentials were not copied, per instructions. A separate staging OAuth client or explicit owner-approved credential arrangement is required before disposable-account acceptance.
+- Production remains untouched: no merge, promotion, production deployment, production environment mutation, production database mutation, destructive operation, or paid infrastructure purchase.
