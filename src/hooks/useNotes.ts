@@ -12,6 +12,8 @@ export function useNotes(
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = useCallback(async () => {
@@ -31,6 +33,11 @@ export function useNotes(
             : await notesRepo.getByProject(targetId);
       setNote(loaded);
       setDraft(loaded?.content ?? "");
+      setError(null);
+      setLoadError(false);
+    } catch {
+      setError("Saved notes could not be read. Reload before editing; your notes have not been reset.");
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -43,6 +50,7 @@ export function useNotes(
   const save = useCallback(
     async (content: string) => {
       if (!targetId) return null;
+      if (loadError) return null;
       setSaving(true);
       try {
         const result = await notesRepo.upsert({
@@ -52,12 +60,16 @@ export function useNotes(
           content,
         });
         setNote(result);
+        setError(null);
         return result;
+      } catch {
+        setError("Your note could not be saved. Keep this page open and retry the save.");
+        return null;
       } finally {
         setSaving(false);
       }
     },
-    [targetId, targetType]
+    [targetId, targetType, loadError]
   );
 
   const updateDraft = useCallback(
@@ -75,5 +87,5 @@ export function useNotes(
     if (timer.current) clearTimeout(timer.current);
   }, []);
 
-  return { note, draft, loading, saving, save, updateDraft, refetch: load };
+  return { note, draft, loading, saving, error, loadError, save, updateDraft, refetch: load };
 }

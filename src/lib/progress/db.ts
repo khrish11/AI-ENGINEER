@@ -166,6 +166,8 @@ export interface ProjectSelfAssessment extends LocalBase {
 
 export interface SyncQueueItem extends LocalBase {
   mutationId: string;
+  /** Durable monotonic upload order within the local queue; optional for pre-existing backups. */
+  sequence?: number;
   entityType: string;
   entityId: string;
   operation: "create" | "update" | "delete";

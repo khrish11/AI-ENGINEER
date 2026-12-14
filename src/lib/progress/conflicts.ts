@@ -67,22 +67,28 @@ export class ConflictResolver {
     const conflict = await db.conflicts.get(conflictId);
     if (!conflict) return;
 
-    if (resolution === "keep_local") {
-      await this.apply(conflict, conflict.localData);
-    } else if (resolution === "keep_remote") {
-      await this.apply(conflict, conflict.remoteData);
-    } else if (resolution === "manual_merge") {
-      await this.apply(conflict, mergedData ?? conflict.localData);
-    }
+    await db.transaction(
+      "rw",
+      [db.notes, db.lessonProgress, db.resourceProgress, db.conflicts, db.syncQueue],
+      async () => {
+        if (resolution === "keep_local") {
+          await this.apply(conflict, conflict.localData);
+        } else if (resolution === "keep_remote") {
+          await this.apply(conflict, conflict.remoteData);
+        } else if (resolution === "manual_merge") {
+          await this.apply(conflict, mergedData ?? conflict.localData);
+        }
 
-    const now = nowIso();
-    await db.conflicts.update(conflictId, {
-      conflictState: "none",
-      resolvedAt: now,
-      updatedAt: now,
-      localRevision: conflict.localRevision + 1,
-      syncStatus: "synced",
-    });
+        const now = nowIso();
+        await db.conflicts.update(conflictId, {
+          conflictState: "none",
+          resolvedAt: now,
+          updatedAt: now,
+          localRevision: conflict.localRevision + 1,
+          syncStatus: "synced",
+        });
+      }
+    );
   }
 
   private async apply(conflict: ConflictRecord, rawData: unknown): Promise<void> {
@@ -106,7 +112,7 @@ export class ConflictResolver {
         localRevision: existing.localRevision + 1,
         syncStatus,
       });
-      await syncQueue.enqueue({
+      await syncQueue.enqueueInTransaction({
         entityType: "note",
         entityId: id,
         operation: "update",
@@ -136,7 +142,7 @@ export class ConflictResolver {
         syncStatus,
       };
       await db.lessonProgress.put(merged as never);
-      await syncQueue.enqueue({
+      await syncQueue.enqueueInTransaction({
         entityType: "lesson_progress",
         entityId: merged.id,
         operation: "update",
@@ -162,7 +168,7 @@ export class ConflictResolver {
         syncStatus,
       };
       await db.resourceProgress.put(merged as never);
-      await syncQueue.enqueue({
+      await syncQueue.enqueueInTransaction({
         entityType: "resource_progress",
         entityId: merged.id,
         operation: "update",

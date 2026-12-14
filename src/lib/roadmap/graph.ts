@@ -105,7 +105,7 @@ export function cyclicNodes(graph: RoadmapGraph): string[] {
 
 export function validateGraph(graph: RoadmapGraph = roadmapGraph): GraphValidation {
   const missingPrerequisites: GraphValidation["missingPrerequisites"] = [];
-  for (const [node, prerequisites] of graph.prerequisites) {
+  for (const [node] of graph.prerequisites) {
     const missing = (graph.nodes.get(node)?.prerequisites ?? []).filter(
       (prerequisite) => !graph.nodes.has(prerequisite)
     );

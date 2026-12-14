@@ -25,18 +25,20 @@ export class ReviewHistoryRepository {
       successfulReviews: (existing?.successfulReviews ?? 0) + 1,
       lastReviewedAt: at,
     } as ReviewHistory;
-    await db.reviewHistory.put(record);
-    await syncQueue.enqueue({
-      entityType: "review_history",
-      entityId: record.id,
-      operation: existing ? "update" : "create",
-      payload: {
-        skillId: record.skillId,
-        successfulReviews: record.successfulReviews,
-        lastReviewedAt: record.lastReviewedAt,
-        snoozedUntil: record.snoozedUntil,
-      },
-      baseRevision: record.localRevision,
+    await db.transaction("rw", [db.reviewHistory, db.syncQueue], async () => {
+      await db.reviewHistory.put(record);
+      await syncQueue.enqueueInTransaction({
+        entityType: "review_history",
+        entityId: record.id,
+        operation: existing ? "update" : "create",
+        payload: {
+          skillId: record.skillId,
+          successfulReviews: record.successfulReviews,
+          lastReviewedAt: record.lastReviewedAt,
+          snoozedUntil: record.snoozedUntil,
+        },
+        baseRevision: record.localRevision,
+      });
     });
     return record;
   }
@@ -51,18 +53,20 @@ export class ReviewHistoryRepository {
       syncStatus: "pending",
       snoozedUntil: untilIso,
     };
-    await db.reviewHistory.put(record);
-    await syncQueue.enqueue({
-      entityType: "review_history",
-      entityId: record.id,
-      operation: "update",
-      payload: {
-        skillId: record.skillId,
-        successfulReviews: record.successfulReviews,
-        lastReviewedAt: record.lastReviewedAt,
-        snoozedUntil: record.snoozedUntil,
-      },
-      baseRevision: record.localRevision,
+    await db.transaction("rw", [db.reviewHistory, db.syncQueue], async () => {
+      await db.reviewHistory.put(record);
+      await syncQueue.enqueueInTransaction({
+        entityType: "review_history",
+        entityId: record.id,
+        operation: "update",
+        payload: {
+          skillId: record.skillId,
+          successfulReviews: record.successfulReviews,
+          lastReviewedAt: record.lastReviewedAt,
+          snoozedUntil: record.snoozedUntil,
+        },
+        baseRevision: record.localRevision,
+      });
     });
     return record;
   }

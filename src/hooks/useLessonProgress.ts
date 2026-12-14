@@ -20,6 +20,7 @@ export function useLessonProgress(
 ) {
   const [progress, setProgress] = useState<LessonProgress | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!lessonId) {
@@ -30,6 +31,9 @@ export function useLessonProgress(
     setLoading(true);
     try {
       setProgress((await lessonProgressRepo.getByLesson(lessonId)) ?? null);
+      setError(null);
+    } catch {
+      setError("Saved lesson progress could not be read. Reload before changing this lesson; your data has not been reset.");
     } finally {
       setLoading(false);
     }
@@ -84,6 +88,7 @@ export function useLessonProgress(
   return {
     progress,
     loading,
+    error,
     evaluation,
     upsert,
     markReadingComplete,

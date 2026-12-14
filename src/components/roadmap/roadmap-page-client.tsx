@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PageLayout } from "@/components/page-layout";
 import { useRoadmap } from "@/hooks/useRoadmap";
 import { useCurrentWeek } from "@/hooks/useCurrentWeek";
 import { useRoadmapProgress } from "@/hooks/useRoadmapProgress";

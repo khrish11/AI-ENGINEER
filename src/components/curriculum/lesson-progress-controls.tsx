@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,12 +39,13 @@ export function LessonProgressControls({
   href: string;
   availability: LessonActivityAvailability;
 }) {
+  const router = useRouter();
   const { authStatus, loading } = useAuthStatus();
   const metadata = React.useMemo(
     () => ({ lessonTitle: title, lessonHref: href, phaseSlug, phaseNumber }),
     [title, href, phaseSlug, phaseNumber]
   );
-  const { progress, evaluation, loading: progressLoading, markReadingComplete, upsert } = useLessonProgress(
+  const { progress, evaluation, loading: progressLoading, error: progressError, markReadingComplete, upsert } = useLessonProgress(
     lessonId,
     availability,
     metadata
@@ -62,12 +64,12 @@ export function LessonProgressControls({
   // slow engine, which is what raced the cross-device restore assertion.
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
-  const ready = mounted && !loading && !progressLoading;
+  const ready = mounted && !loading && !progressLoading && !progressError;
 
   function runAction(action: () => void): void {
     if (!authStatus.authenticated) {
       // Redirect to settings page to sign in (existing guest behaviour).
-      window.location.href = "/settings";
+      router.push("/settings");
       return;
     }
     action();
@@ -84,6 +86,10 @@ export function LessonProgressControls({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [authStatus.authenticated, loading]
   );
+
+  if (progressError) {
+    return <div role="alert" className="rounded-lg border border-status-warning p-3 text-sm">{progressError} <button type="button" className="underline" onClick={() => window.location.reload()}>Reload lesson</button></div>;
+  }
 
   return (
     <div
@@ -233,7 +239,8 @@ export function LessonOverviewProgress({
   lessonId: string;
   availability: LessonActivityAvailability;
 }) {
-  const { progress, evaluation } = useLessonProgress(lessonId, availability);
+  const { progress, evaluation, error } = useLessonProgress(lessonId, availability);
+  if (error) return <div role="alert" className="rounded-lg border border-status-warning p-3 text-sm">{error}</div>;
   return (
     <Card>
       <CardHeader>

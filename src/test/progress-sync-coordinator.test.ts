@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 
 /**
  * BUG-02 regression suite: the sync coordinator is the orchestration layer
@@ -122,6 +122,8 @@ function setOnline(online: boolean) {
   });
 }
 
+// Keep first-time module transformation outside the behavioral test deadline.
+beforeAll(async () => { await loadFresh(); });
 beforeEach(() => {
   setOnline(true);
   cloudSnapshot = CLOUD_SNAPSHOT;
@@ -214,6 +216,51 @@ describe("sync coordinator automatic drain", () => {
 
     // Dexie change hook -> scheduleSync(700ms debounce) -> single POST -> acked.
     await waitFor(async () => syncPosts().length >= 1 && (await f.db.syncQueue.count()) === 0);
+    teardown();
+  });
+
+  it("triggers automatically after an atomic repository mutation commits its queue entry", async () => {
+    const f = await loadFresh();
+    const { lessonProgressRepo } = await import("@/lib/progress/repositories/lesson-progress");
+    await f.device.markAuthenticated("u1@example.com", "Test");
+    postHandler = (call) => jsonResponse(syncResponse({
+      accepted: call.body?.mutations.map((mutation) => mutation.entityId) ?? [],
+    }));
+    const teardown = f.coordinator.initSyncCoordinator();
+    await waitFor(() => f.coordinator.getSyncCoordinatorSnapshot().reconciled);
+    // Let the startup drain timer fully settle; otherwise it can accidentally
+    // flush the later repository mutation and hide the missing enqueue signal.
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    expect(syncPosts()).toHaveLength(0);
+
+    await lessonProgressRepo.markReadingComplete("lesson-repository-atomic");
+
+    // Repositories enqueue inside the same Dexie transaction as the learner
+    // write. The coordinator must observe that committed queue row even though
+    // it never passed through the standalone enqueue() wrapper.
+    await waitFor(async () => syncPosts().length >= 1 && (await f.db.syncQueue.count()) === 0);
+    expect(syncPosts()[0].body?.mutations).toHaveLength(1);
+    teardown();
+  });
+
+  it("notifies status subscribers as soon as a mutation becomes pending", async () => {
+    const f = await loadFresh();
+    await f.device.markAuthenticated("u1@example.com", "Test");
+    const teardown = f.coordinator.initSyncCoordinator();
+    await waitFor(() => f.coordinator.getSyncCoordinatorSnapshot().reconciled);
+    let updates = 0;
+    const unsubscribe = f.coordinator.subscribeSyncCoordinator(() => { updates += 1; });
+    const before = updates;
+    await f.syncQueue.enqueue({
+      entityType: "lesson_progress",
+      entityId: "lesson-1",
+      operation: "update",
+      payload: { lessonId: "lesson-1" },
+      baseRevision: 1,
+    });
+    expect(updates).toBeGreaterThan(before);
+    expect(await f.db.syncQueue.count()).toBe(1);
+    unsubscribe();
     teardown();
   });
 });
@@ -331,6 +378,53 @@ describe("sync coordinator manual drain", () => {
 });
 
 describe("sync coordinator acknowledgement and retry", () => {
+  it("explicitly recovers exhausted network failures without replacing their identity", async () => {
+    const f = await loadFresh();
+    await f.device.markAuthenticated("u1@example.com", "Test");
+    const row = await f.syncQueue.enqueue({ entityType: "lesson_progress", entityId: "lesson-1", operation: "update", payload: { lessonId: "lesson-1" }, baseRevision: 1 });
+    for (let i = 0; i < 6; i++) await f.syncQueue.incrementRetry(row.id);
+    setOnline(false);
+    await expect(f.coordinator.retryExhaustedSync()).rejects.toThrow(/Reconnect/);
+    expect((await f.db.syncQueue.get(row.id))?.syncStatus).toBe("failed");
+    setOnline(true);
+    await Promise.all([f.coordinator.retryExhaustedSync(), f.coordinator.retryExhaustedSync()]);
+    expect(await f.db.syncQueue.count()).toBe(0);
+    expect(syncPosts()).toHaveLength(1);
+  });
+  it("treats rate limiting as a bounded transient failure", async () => {
+    const f = await loadFresh();
+    await f.device.markAuthenticated("u1@example.com", "Test");
+    const row = await f.syncQueue.enqueue({ entityType: "note", entityId: "note-429", operation: "update", payload: { content: "retry" }, baseRevision: 1 });
+    postHandler = () => new Response(null, { status: 429, headers: { "Retry-After": "1" } });
+    await f.coordinator.pump();
+    const retained = await f.db.syncQueue.get(row.id);
+    expect(retained?.syncStatus).toBe("pending");
+    expect(retained?.retryCount).toBe(1);
+  });
+  it("refuses another account before uploading retained work", async () => {
+    const f = await loadFresh();
+    await f.device.markAuthenticated("different@example.com", "Other");
+    await f.syncQueue.enqueue({ entityType: "note", entityId: "note-1", operation: "update", payload: { content: "private" }, baseRevision: 1 });
+    await f.coordinator.pump();
+    expect(syncPosts()).toHaveLength(0);
+    expect(await f.db.syncQueue.count()).toBe(1);
+    expect(f.coordinator.getSyncCoordinatorSnapshot().lastError).toMatch(/original account/);
+  });
+  it.each(["missing acknowledgement", "expired session"])("retains local changes after %s", async (failure) => {
+    const f = await loadFresh();
+    await f.device.markAuthenticated("u1@example.com", "Test");
+    await f.syncQueue.enqueue({ entityType: "lesson_progress", entityId: "lesson-1", operation: "update", payload: { lessonId: "lesson-1" }, baseRevision: 1 });
+    postHandler = () => failure === "expired session" ? new Response(null, { status: 401 }) : jsonResponse(syncResponse());
+    await f.coordinator.pump();
+    expect(await f.db.syncQueue.count()).toBe(1);
+    expect(f.coordinator.getSyncCoordinatorSnapshot().lastError).toMatch(failure === "expired session" ? /session expired/ : /did not acknowledge/);
+    expect(await f.db.syncMetadata.get("sync_meta")).toBeUndefined();
+    await f.db.syncQueue.toCollection().modify({ updatedAt: new Date(Date.now() - 60_000).toISOString() });
+    postHandler = () => jsonResponse(syncResponse({ accepted: ["lesson-1"] }));
+    await f.coordinator.pump();
+    expect(await f.db.syncQueue.count()).toBe(0);
+    expect(f.coordinator.getSyncCoordinatorSnapshot().lastError).toBeNull();
+  });
   it("keeps the mutation and records retry state on a server error, then clears it", async () => {
     const f = await loadFresh();
     await f.device.markAuthenticated("u1@example.com", "Test");
@@ -441,6 +535,7 @@ describe("sync coordinator acknowledgement and retry", () => {
     };
 
     const first = f.coordinator.pump();
+    await waitFor(() => syncPosts().length === 1);
     await f.syncQueue.enqueue({
       entityType: "lesson_progress",
       entityId: "lesson-2",

@@ -56,13 +56,15 @@ export class ResourceProgressRepository {
       ...(existing ? bumpRevision(existing.localRevision) : {}),
     };
 
-    await db.resourceProgress.put(record);
-    await syncQueue.enqueue({
-      entityType: "resource_progress",
-      entityId: record.id,
-      operation: existing ? "update" : "create",
-      payload: record,
-      baseRevision: existing?.localRevision ?? 0,
+    await db.transaction("rw", [db.resourceProgress, db.syncQueue], async () => {
+      await db.resourceProgress.put(record);
+      await syncQueue.enqueueInTransaction({
+        entityType: "resource_progress",
+        entityId: record.id,
+        operation: existing ? "update" : "create",
+        payload: record,
+        baseRevision: existing?.localRevision ?? 0,
+      });
     });
     return record;
   }

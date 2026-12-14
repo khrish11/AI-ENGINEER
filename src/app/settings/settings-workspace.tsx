@@ -78,7 +78,7 @@ function formatTime(iso: string | null): string {
   return date.toLocaleString();
 }
 
-export function SettingsWorkspace({ destination }: { destination?: string }) {
+export function SettingsWorkspace({ destination, initialTab = "account" }: { destination?: string; initialTab?: "account" | "sync" }) {
   const { theme, setTheme } = useThemeStore();
   const [mounted, setMounted] = React.useState(false);
   const [deviceId, setDeviceId] = React.useState<string | null>(null);
@@ -97,7 +97,7 @@ export function SettingsWorkspace({ destination }: { destination?: string }) {
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  const { status, pendingCount, conflictCount, lastSuccessfulSync, lastError, refresh: refreshSync, syncNow } =
+  const { status, pendingCount, conflictCount, lastSuccessfulSync, lastError, refresh: refreshSync, syncNow, retryFailed } =
     useSyncStatus();
   const { conflicts, resolve: resolveConflict, refetch: refreshConflicts } = useConflicts();
 
@@ -328,7 +328,7 @@ export function SettingsWorkspace({ destination }: { destination?: string }) {
           </div>
         )}
 
-        <Tabs defaultValue="account" className="settings-tabs">
+        <Tabs defaultValue={initialTab} className="settings-tabs">
           <TabsList aria-label="Settings sections" className="h-auto flex-wrap justify-start gap-1 bg-transparent border-b border-border rounded-none p-0 pb-2">
             {['Appearance', 'Account', 'Sync', 'Data', 'Privacy'].map(label => <TabsTrigger key={label} value={label.toLowerCase()} className="min-h-11">{label}</TabsTrigger>)}
           </TabsList>
@@ -560,6 +560,7 @@ export function SettingsWorkspace({ destination }: { destination?: string }) {
                   >
                     <RefreshCw className="w-4 h-4" /> Sync now
                   </Button>
+                  {status === "sync_error" && <Button variant="outline" size="sm" data-testid="retry-failed-sync" onClick={() => void retryFailed()}>Retry exhausted network failures</Button>}
                 </div>
 
                 {!profileAuthenticated && (
@@ -571,7 +572,7 @@ export function SettingsWorkspace({ destination }: { destination?: string }) {
                 {lastError && (
                   <p className="text-xs text-status-error flex items-center gap-1.5" data-testid="sync-error-message">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    Last sync attempt failed: {lastError}. Retrying automatically.
+                    {lastError} Retryable network failures are retried automatically. For an expired session, sign in again. Export your data before attempting recovery.
                   </p>
                 )}
 

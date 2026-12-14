@@ -12,6 +12,7 @@ import { lessonProgressRepo } from "@/lib/progress/repositories/lesson-progress"
 import { notesRepo } from "@/lib/progress/repositories/notes";
 import { bookmarksRepo } from "@/lib/progress/repositories/bookmarks";
 import { db } from "@/lib/progress/db";
+import { syncQueue } from "@/lib/progress/sync-queue";
 import { makeNote, makeLesson, resetProgressDb } from "./progress-test-utils";
 
 describe("export/import", () => {
@@ -91,6 +92,23 @@ describe("export/import", () => {
   });
 
   describe("export -> reset -> import roundtrip", () => {
+    it("restores pending synchronization identities and payloads", async () => {
+      const original = await syncQueue.enqueue({
+        entityType: "note",
+        entityId: "pending-note",
+        operation: "update",
+        payload: { content: "queued safely" },
+        baseRevision: 3,
+      });
+      const exported = await exportProgress();
+      expect(exported.data.syncQueue).toHaveLength(1);
+      await resetLocalLearningData();
+      expect(await db.syncQueue.count()).toBe(0);
+      const result = await importProgressFromObject(JSON.parse(JSON.stringify(exported)), "replace");
+      expect(result.success).toBe(true);
+      const restored = await db.syncQueue.get(original.id);
+      expect(restored).toMatchObject({ id: original.id, mutationId: original.mutationId, entityId: "pending-note", payload: { content: "queued safely" }, baseRevision: 3 });
+    });
     it("restores lessons, notes and bookmarks", async () => {
       await lessonProgressRepo.upsert({
         lessonId: "lesson-rt",

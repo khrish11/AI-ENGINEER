@@ -195,15 +195,33 @@ export async function performGuestAccountMerge(
     mergedAt: nowIso(),
   };
 
-  await applyCloudTombstones(cloud.tombstones ?? []);
-  await mergeLessons(cloud.lessons ?? [], summary);
-  await mergeResources(cloud.resources ?? [], summary);
-  await mergeNotes(cloud.notes ?? [], summary);
-  await mergeBookmarks(cloud.bookmarks ?? [], summary);
-  await mergeStudySessions(cloud.studySessions ?? [], summary);
-  await mergeQuizAttempts(cloud.quizAttempts ?? [], summary);
-  await mergeProjects(cloud.projectProgress ?? [], summary);
-  await mergeRoadmap(cloud.roadmapState ?? null);
+  await db.transaction(
+    "rw",
+    [
+      db.lessonProgress,
+      db.resourceProgress,
+      db.notes,
+      db.bookmarks,
+      db.studySessions,
+      db.quizAttempts,
+      db.projectProgress,
+      db.roadmapState,
+      db.conflicts,
+      db.tombstones,
+      db.syncQueue,
+    ],
+    async () => {
+      await applyCloudTombstones(cloud.tombstones ?? []);
+      await mergeLessons(cloud.lessons ?? [], summary);
+      await mergeResources(cloud.resources ?? [], summary);
+      await mergeNotes(cloud.notes ?? [], summary);
+      await mergeBookmarks(cloud.bookmarks ?? [], summary);
+      await mergeStudySessions(cloud.studySessions ?? [], summary);
+      await mergeQuizAttempts(cloud.quizAttempts ?? [], summary);
+      await mergeProjects(cloud.projectProgress ?? [], summary);
+      await mergeRoadmap(cloud.roadmapState ?? null);
+    }
+  );
 
   return summary;
 }
@@ -309,7 +327,7 @@ async function mergeLessons(cloudLessons: CloudLesson[], summary: MergeSummary) 
     if (cloudRow && !localRow) summary.cloudPreserved.lessonProgress += 1;
 
     if (statusDifferent || !cloudRow) {
-      await syncQueue.enqueue({
+      await syncQueue.enqueueInTransaction({
         entityType: "lesson_progress",
         entityId: record.id,
         operation: "update",
@@ -375,7 +393,7 @@ async function mergeResources(
     if (localRow) summary.localUploaded.resourceProgress += 1;
     if (cloudRow && !localRow) summary.cloudPreserved.resourceProgress += 1;
 
-    await syncQueue.enqueue({
+    await syncQueue.enqueueInTransaction({
       entityType: "resource_progress",
       entityId: record.id,
       operation: "update",
@@ -425,7 +443,7 @@ async function mergeNotes(cloudNotes: CloudNote[], summary: MergeSummary) {
           conflictState: "unresolved",
           resolvedAt: null,
         });
-        await syncQueue.enqueue({
+        await syncQueue.enqueueInTransaction({
           entityType: "note",
           entityId: noteId,
           operation: "update",
@@ -457,7 +475,7 @@ async function mergeNotes(cloudNotes: CloudNote[], summary: MergeSummary) {
 
     if (localRow && !cloudRow) {
       summary.localUploaded.notes += 1;
-      await syncQueue.enqueue({
+      await syncQueue.enqueueInTransaction({
         entityType: "note",
         entityId: noteId,
         operation: "update",
@@ -514,7 +532,7 @@ async function mergeBookmarks(cloudBookmarks: CloudBookmark[], summary: MergeSum
     if (localRow) {
       if (!localRow.deletedAt) {
         summary.localUploaded.bookmarks += 1;
-        await syncQueue.enqueue({
+        await syncQueue.enqueueInTransaction({
           entityType: "bookmark",
           entityId: bookmarkId,
           operation: "update",
@@ -568,7 +586,7 @@ async function mergeStudySessions(
   }
 
   for (const localRow of local) {
-    await syncQueue.enqueue({
+    await syncQueue.enqueueInTransaction({
       entityType: "study_session",
       entityId: localRow.id,
       operation: "create",
@@ -606,7 +624,7 @@ async function mergeQuizAttempts(
   }
 
   for (const localRow of local) {
-    await syncQueue.enqueue({
+    await syncQueue.enqueueInTransaction({
       entityType: "quiz_attempt",
       entityId: localRow.id,
       operation: "create",
@@ -639,7 +657,7 @@ async function mergeProjects(
         });
       }
       summary.localUploaded.projectProgress += 1;
-      await syncQueue.enqueue({
+      await syncQueue.enqueueInTransaction({
         entityType: "project_progress",
         entityId: localRow.id,
         operation: "update",

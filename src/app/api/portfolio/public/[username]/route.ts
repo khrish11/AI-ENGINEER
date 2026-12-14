@@ -4,6 +4,11 @@ import { validateSlug } from "@/lib/portfolio/slug";
 
 export const runtime = "nodejs";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+const publicHeaders = { "Cache-Control": "no-store, max-age=0" };
+
 /**
  * §35 — public portfolio fetch by slug. 404 for disabled/private/missing
  * portfolios without leaking existence (§31).
@@ -15,16 +20,16 @@ export async function GET(
   const { username } = await params;
   const validation = validateSlug(username);
   if (!validation.valid) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
+    return NextResponse.json({ error: "Not found" }, { status: 404, headers: publicHeaders });
   }
   try {
     const profile = await loadPublishedProfile(validation.normalized ?? "");
     if (!profile) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
+      return NextResponse.json({ error: "Not found" }, { status: 404, headers: publicHeaders });
     }
     const portfolio = await loadPublicPortfolio(profile);
     if (!portfolio) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
+      return NextResponse.json({ error: "Not found" }, { status: 404, headers: publicHeaders });
     }
     return NextResponse.json({
       portfolio: {
@@ -33,10 +38,10 @@ export async function GET(
         displayName: profile.displayName,
         bio: profile.bio,
       },
-    });
+    }, { headers: publicHeaders });
   } catch (error) {
     void error;
     // Never leak internals on the public route.
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
+    return NextResponse.json({ error: "Not found" }, { status: 404, headers: publicHeaders });
   }
 }

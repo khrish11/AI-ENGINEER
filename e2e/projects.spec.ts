@@ -155,7 +155,7 @@ test.describe("Practice checkpoints", () => {
     await page.locator('select[aria-label="Evidence kind"]:visible').first().selectOption("test_result");
     await page.locator('input[aria-label="Evidence value"]:visible').first().fill("offline CI run output link placeholder");
     await page.locator('[data-testid="attach-evidence"]:visible').first().click();
-    await expect(page.locator('[data-testid="evidence-entry-test_result"]:visible').first()).toBeVisible();
+    await expect(page.locator('[data-testid="evidence-entry-test_result"]:visible').first()).toBeVisible({ timeout: 30_000 });
     await page.locator('[data-testid^="milestone-complete-"]').first().click();
 
     // Restore network: the local queue holds the offline mutations.

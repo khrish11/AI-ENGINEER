@@ -76,7 +76,10 @@ export async function GET() {
   try {
     const questions = await loadQuestions();
     return NextResponse.json({
-      questions: questions.map(({ correctAnswer: _correctAnswer, ...question }) => question),
+      questions: questions.map(({ correctAnswer, ...question }) => {
+        void correctAnswer;
+        return question;
+      }),
       total: questions.length,
     });
   } catch (error) {

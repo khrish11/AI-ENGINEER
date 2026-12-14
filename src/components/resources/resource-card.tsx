@@ -93,13 +93,14 @@ export function ResourceCard({
   const meta = typeMeta(resource.type);
   const verification = VERIFICATION_META[resource.verificationStatus];
   const author = authorLine(resource);
-  const recommended = resource.lessons.some((l) => l.recommended);
+  const lessonLink = resource.lessons.find(link => link.lessonId === lessonId);
+  const recommended = lessonId ? Boolean(lessonLink?.recommended) : resource.lessons.some((l) => l.recommended);
   const duration =
     formatDuration(resource.youtube?.durationSeconds) ??
     (resource.estimatedDurationMinutes
       ? `${resource.estimatedDurationMinutes} min`
       : null);
-  const lessonLinks = resource.lessons.slice(0, 3);
+  const lessonLinks = lessonId ? [] : resource.lessons.slice(0, 3);
 
   return (
     <Card variant="interactive" className="flex flex-col justify-between">

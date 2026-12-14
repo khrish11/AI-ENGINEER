@@ -217,7 +217,7 @@ test.describe("Cloud sync coordinator", () => {
     // Navigate to the homepage to trigger coordinator to re-read auth status
     await page.goto("/");
     await expect(async () => {
-      await expect(syncBadge(page)).toHaveText("Local only");
+      await expect(syncBadge(page)).toHaveText("Saved locally");
     }).toPass({ timeout: 20_000 });
     // Wait for any in-flight sync to complete and ensure no new syncs start
     await page.waitForTimeout(6000);

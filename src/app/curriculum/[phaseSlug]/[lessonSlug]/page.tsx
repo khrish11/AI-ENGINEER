@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 
 interface LessonPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
   params: Promise<{
     phaseSlug: string;
     lessonSlug: string;
@@ -51,8 +52,10 @@ export async function generateMetadata({ params }: LessonPageProps) {
   };
 }
 
-export default async function LessonPage({ params }: LessonPageProps) {
+export default async function LessonPage({ params, searchParams }: LessonPageProps) {
   const { phaseSlug, lessonSlug } = await params;
+  const { tab } = await searchParams;
+  const initialTab = typeof tab === "string" && ["overview", "read", "videos", "github", "resources", "practice", "projects", "notes"].includes(tab) ? tab : "read";
 
   const lesson = await getLessonDetails(phaseSlug, lessonSlug);
   if (!lesson) {
@@ -137,7 +140,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
             />
           </aside>
 
-          <Tabs defaultValue="read" className="min-w-0 gap-5 xl:col-start-1 xl:row-start-1">
+          <Tabs defaultValue={initialTab} className="min-w-0 gap-5 xl:col-start-1 xl:row-start-1">
           <TabsList aria-label="Lesson workspace" className="h-auto min-h-11 w-full flex-wrap justify-start gap-1 rounded-none border-b border-border bg-transparent p-0 pb-1 [&>button]:min-h-10">
             <TabsTrigger value="overview" className="gap-1.5 text-xs sm:text-sm">
               <BookOpen className="w-3.5 h-3.5" /> Overview

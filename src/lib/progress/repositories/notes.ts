@@ -58,13 +58,15 @@ export class NotesRepository {
       ...(existing ? bumpRevision(existing.localRevision) : {}),
     };
 
-    await db.notes.put(record);
-    await syncQueue.enqueue({
-      entityType: "note",
-      entityId: record.id,
-      operation: existing ? "update" : "create",
-      payload: record,
-      baseRevision: existing?.localRevision ?? 0,
+    await db.transaction("rw", [db.notes, db.syncQueue], async () => {
+      await db.notes.put(record);
+      await syncQueue.enqueueInTransaction({
+        entityType: "note",
+        entityId: record.id,
+        operation: existing ? "update" : "create",
+        payload: record,
+        baseRevision: existing?.localRevision ?? 0,
+      });
     });
     return record;
   }
@@ -86,20 +88,22 @@ export class NotesRepository {
   async delete(noteId: string): Promise<void> {
     const note = await db.notes.get(noteId);
     if (!note) return;
-    await db.tombstones.put({
-      ...createBase(),
-      entityId: noteId,
-      entityType: "note",
-      deletedAt: new Date().toISOString(),
-      revision: note.localRevision + 1,
-    });
-    await db.notes.delete(noteId);
-    await syncQueue.enqueue({
-      entityType: "tombstone",
-      entityId: noteId,
-      operation: "delete",
-      payload: { entityType: "note", entityId: noteId, deletedAt: new Date().toISOString(), revision: note.localRevision + 1 },
-      baseRevision: note.localRevision,
+    await db.transaction("rw", [db.notes, db.tombstones, db.syncQueue], async () => {
+      await db.tombstones.put({
+        ...createBase(),
+        entityId: noteId,
+        entityType: "note",
+        deletedAt: new Date().toISOString(),
+        revision: note.localRevision + 1,
+      });
+      await db.notes.delete(noteId);
+      await syncQueue.enqueueInTransaction({
+        entityType: "tombstone",
+        entityId: noteId,
+        operation: "delete",
+        payload: { entityType: "note", entityId: noteId, deletedAt: new Date().toISOString(), revision: note.localRevision + 1 },
+        baseRevision: note.localRevision,
+      });
     });
   }
 }

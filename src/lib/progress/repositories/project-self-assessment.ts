@@ -40,20 +40,22 @@ export class ProjectSelfAssessmentRepository {
       ...(existing ? bumpRevision(existing.localRevision) : {}),
       syncStatus: "pending",
     } as ProjectSelfAssessment;
-    await db.projectSelfAssessments.put(record);
-    await syncQueue.enqueue({
-      entityType: "project_self_assessment",
-      entityId: record.id,
-      operation: existing ? "update" : "create",
-      payload: {
-        id: record.id,
-        projectId: record.projectId,
-        scores: record.scores,
-        totalEarned: record.totalEarned,
-        totalMax: record.totalMax,
-        updatedAt: record.updatedAt,
-      },
-      baseRevision: record.localRevision,
+    await db.transaction("rw", [db.projectSelfAssessments, db.syncQueue], async () => {
+      await db.projectSelfAssessments.put(record);
+      await syncQueue.enqueueInTransaction({
+        entityType: "project_self_assessment",
+        entityId: record.id,
+        operation: existing ? "update" : "create",
+        payload: {
+          id: record.id,
+          projectId: record.projectId,
+          scores: record.scores,
+          totalEarned: record.totalEarned,
+          totalMax: record.totalMax,
+          updatedAt: record.updatedAt,
+        },
+        baseRevision: record.localRevision,
+      });
     });
     return record;
   }

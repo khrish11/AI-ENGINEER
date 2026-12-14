@@ -15,12 +15,18 @@ const MAX_RETRY = 6;
 
 export class SyncQueue {
   async enqueue(input: QueueMutationInput): Promise<SyncQueueItem> {
+    return db.transaction("rw", db.syncQueue, async () => this.enqueueInTransaction(input));
+  }
+
+  async enqueueInTransaction(input: QueueMutationInput): Promise<SyncQueueItem> {
     const existing = await db.syncQueue
       .where("[entityType+entityId]")
       .equals([input.entityType, input.entityId])
       .first();
 
     const now = nowIso();
+    const rows = await db.syncQueue.toArray();
+    const nextSequence = rows.reduce((max, row) => Math.max(max, row.sequence ?? 0), 0) + 1;
 
     if (existing && existing.operation !== "delete") {
       // Re-mutating a queued row turns over its mutationId: the row identity
@@ -31,6 +37,7 @@ export class SyncQueue {
       // that in-flight create's acknowledgement.
       await db.syncQueue.update(existing.id, {
         mutationId: newId(),
+        sequence: nextSequence,
         operation: input.operation,
         payload: input.payload,
         baseRevision: input.baseRevision,
@@ -44,6 +51,7 @@ export class SyncQueue {
     const item: SyncQueueItem = {
       ...createBase(),
       mutationId: newId(),
+      sequence: nextSequence,
       entityType: input.entityType,
       entityId: input.entityId,
       operation: input.operation,
@@ -57,7 +65,24 @@ export class SyncQueue {
   }
 
   async getPending(): Promise<SyncQueueItem[]> {
-    return db.syncQueue.filter((item) => item.syncStatus !== "failed").toArray();
+    const rows = await db.syncQueue.filter((item) => item.syncStatus !== "failed").toArray();
+    return rows.sort(
+      (a, b) =>
+        (a.sequence ?? 0) - (b.sequence ?? 0) ||
+        a.createdAt.localeCompare(b.createdAt) ||
+        a.id.localeCompare(b.id)
+    );
+  }
+
+  /** Explicit recovery only for exhausted transient failures, never terminal rejections. */
+  async retryExhausted(): Promise<number> {
+    return db.transaction("rw", db.syncQueue, async () => {
+      const rows = await db.syncQueue.filter(item => item.syncStatus === "failed" && item.retryCount >= MAX_RETRY).toArray();
+      for (const row of rows) {
+        await db.syncQueue.update(row.id, { retryCount: 0, syncStatus: "pending" });
+      }
+      return rows.length;
+    });
   }
 
   async incrementRetry(id: string): Promise<void> {
@@ -68,6 +93,15 @@ export class SyncQueue {
       retryCount,
       updatedAt: nowIso(),
       syncStatus: retryCount >= MAX_RETRY ? "failed" : "pending",
+    });
+  }
+
+  async recordFailure(id: string, mutationId: string, retryable: boolean): Promise<void> {
+    await db.transaction("rw", db.syncQueue, async () => {
+      const row = await db.syncQueue.get(id);
+      if (!row || row.mutationId !== mutationId) return;
+      if (retryable) await this.incrementRetry(id);
+      else await this.markFailed(id);
     });
   }
 
@@ -98,11 +132,13 @@ export class SyncQueue {
     sent: Array<{ id: string; mutationId: string }>
   ): Promise<void> {
     if (sent.length === 0) return;
+    await db.transaction("rw", db.syncQueue, async () => {
     const current = await db.syncQueue.bulkGet(sent.map((s) => s.id));
     const deletable = sent
       .filter((s, i) => current[i]?.mutationId === s.mutationId)
       .map((s) => s.id);
     if (deletable.length > 0) await db.syncQueue.bulkDelete(deletable);
+    });
   }
 
   async clear(): Promise<void> {

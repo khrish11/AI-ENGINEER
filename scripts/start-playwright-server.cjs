@@ -10,6 +10,9 @@ fs.cpSync(path.join(root, ".next", "static"), path.join(standaloneNext, "static"
   force: true,
 });
 
+process.env.PORT = process.env.E2E_PORT || "3300";
+process.env.HOSTNAME = process.env.HOSTNAME || "127.0.0.1";
+
 const publicDir = path.join(root, "public");
 if (fs.existsSync(publicDir)) {
   fs.cpSync(publicDir, path.join(standaloneRoot, "public"), {

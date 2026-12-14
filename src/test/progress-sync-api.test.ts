@@ -11,26 +11,29 @@ vi.mock("@/lib/auth/session", () => ({
   getAuthenticatedUserId: async () => authState.userId,
 }));
 
-/**
- * These tests exercise the real `/api/sync/v1` handler against PostgreSQL to
- * prove sync_batches idempotency end-to-end. They are skipped when no database
- * is configured (e.g. a CI job without PostgreSQL).
- */
-function hasDatabaseUrl(): boolean {
-  if (process.env.DATABASE_URL) return true;
-  // src/db/index.ts loads .env.local, but this guard runs before import.
+function isLocalTestDatabaseUrl(value: string | undefined): boolean {
+  if (!value) return false;
   try {
-    if (!existsSync(".env.local")) return false;
-    return /^DATABASE_URL=/m.test(readFileSync(".env.local", "utf8"));
+    const url = new URL(value.trim().replace(/^['"]|['"]$/g, ""));
+    return url.pathname.replace(/^\//, "") === "ai_engineer_os_test" && ["localhost", "127.0.0.1"].includes(url.hostname);
   } catch {
     return false;
   }
 }
 
-// Verify exact test database identity: localhost:5432/ai_engineer_os_test
-const hasTestDatabase = process.env.DATABASE_URL?.includes("ai_engineer_os_test");
+function hasTestDatabaseUrl(): boolean {
+  if (isLocalTestDatabaseUrl(process.env.DATABASE_URL)) return true;
+  try {
+    if (!existsSync(".env.local")) return false;
+    const localUrl = readFileSync(".env.local", "utf8").match(/^DATABASE_URL=(.*)$/m)?.[1];
+    return isLocalTestDatabaseUrl(localUrl);
+  } catch {
+    return false;
+  }
+}
+
 // Use test database for integration tests
-const describeWithDb = hasTestDatabase ? describe : describe.skip;
+const describeWithDb = hasTestDatabaseUrl() ? describe : describe.skip;
 
 describeWithDb("sync API (PostgreSQL)", () => {
   let POST: (request: unknown) => Promise<Response>;

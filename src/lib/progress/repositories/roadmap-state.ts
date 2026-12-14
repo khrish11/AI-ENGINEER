@@ -14,13 +14,15 @@ export class RoadmapStateRepository {
       ? { ...existing, state, ...bumpRevision(existing.localRevision) }
       : { ...createBase(), state };
 
-    await db.roadmapState.put(record);
-    await syncQueue.enqueue({
-      entityType: "roadmap_state",
-      entityId: record.id,
-      operation: existing ? "update" : "create",
-      payload: record,
-      baseRevision: existing?.localRevision ?? 0,
+    await db.transaction("rw", [db.roadmapState, db.syncQueue], async () => {
+      await db.roadmapState.put(record);
+      await syncQueue.enqueueInTransaction({
+        entityType: "roadmap_state",
+        entityId: record.id,
+        operation: existing ? "update" : "create",
+        payload: record,
+        baseRevision: existing?.localRevision ?? 0,
+      });
     });
     return record;
   }

@@ -12,6 +12,7 @@ import {
   validateRubricScore,
 } from "@/lib/analytics/validation";
 import type { LessonProgress } from "@/lib/progress/db";
+import { occurrences } from "@/lib/roadmap/config";
 
 const ASSESSMENT = assessmentCatalog[0];
 const SKILL = ASSESSMENT.questions[0].skills[0];
@@ -40,6 +41,23 @@ function lesson(overrides: Record<string, unknown> = {}): LessonProgress {
 }
 
 describe("§9/§10 skill evidence + mastery model", () => {
+  it("credits a completed workspace lesson to its tagged skills", () => {
+    const occurrence = occurrences.find((item) => item.skillTags.length > 0)!;
+    const result = skillAnalytics({
+      lessonProgress: [lesson({
+        lessonId: occurrence.lessonSlug,
+        lessonHref: `/curriculum/${occurrence.occurrenceId}`,
+        phaseSlug: occurrence.phaseSlug,
+        status: "completed",
+      })],
+      attempts: [],
+      projectProgress: [],
+    });
+    for (const skillId of occurrence.skillTags) {
+      expect(result.skills.find((skill) => skill.skillId === skillId)?.completedLessons).toBeGreaterThan(0);
+    }
+  });
+
   it("combines lesson, assessment and project evidence per skill", () => {
     const lessonKeys = new Set(
       ASSESSMENT.questions.flatMap((question) => question.skills).map(() => null)

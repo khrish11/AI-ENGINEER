@@ -94,7 +94,7 @@ test.describe("Course entrance", () => {
     await page.getByRole("link", { name: "Explore curriculum" }).click();
     await page.getByText("Agent engineering", { exact: true }).click();
     await page.locator("details[open]").getByRole("link", { name: "Open phase" }).click();
-    await expect(page.getByRole("heading", { name: "Sign in to continue." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign in to continue." })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("sign-in-google")).toBeEnabled();
   });
 });

@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useSyncStatus } from "@/hooks/useSyncStatus";
 
 const LABELS: Record<string, string> = {
   offline: "Offline",
-  local_only: "Local only",
+  local_only: "Saved locally",
   syncing: "Syncing",
-  pending: "Pending sync",
+  pending: "Waiting to sync",
   synced: "Synced",
   never_synced: "Never synced",
   conflict: "Conflict",
@@ -52,12 +53,14 @@ export function SyncStatusBadge() {
   const { status } = useSyncStatus();
   const style = STATE_STYLES[status] ?? STATE_STYLES.local_only;
   return (
-    <div
+    <Link
+      href="/settings?tab=sync"
+      aria-label={`${LABELS[status]}. Open synchronization settings`}
       data-testid="sync-status"
       className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-semibold ${style.pill}`}
     >
       <span className={`h-2 w-2 rounded-full ${style.dot}`} aria-hidden="true" />
       <span>{LABELS[status]}</span>
-    </div>
+    </Link>
   );
 }

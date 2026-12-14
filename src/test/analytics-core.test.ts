@@ -98,6 +98,21 @@ describe("§6 curriculum progress analytics", () => {
     expect(sharedOccurrences).toBeGreaterThanOrEqual(1);
   });
 
+  it("counts a workspace completion stored with a short lesson ID and curriculum URL", () => {
+    const occurrence = occurrences[0];
+    const progress = curriculumProgress([
+      lesson({
+        lessonId: occurrence.lessonSlug,
+        lessonHref: `/curriculum/${occurrence.occurrenceId}`,
+        phaseSlug: occurrence.phaseSlug,
+        status: "completed",
+      }),
+    ]);
+    expect(progress.canonicalCompleted).toBe(1);
+    expect(progress.occurrencesCompleted).toBe(1);
+    expect(progress.byPhase.find((phase) => phase.phaseSlug === occurrence.phaseSlug)?.completed).toBe(1);
+  });
+
   it("marks phases completed only when every planned occurrence is done", () => {
     expect(phaseOccurrences.length).toBeGreaterThan(0);
     const rows = phaseOccurrences.map((occurrence, index) =>
@@ -120,7 +135,7 @@ describe("§6 curriculum progress analytics", () => {
   });
 
   it("mastered counts exceed nothing and respect invariants", () => {
-    const rows = [lesson({ status: "mastered", masteryScore: 95 })];
+    const rows = [lesson({ lessonId: occurrences[0].canonicalLessonKey, status: "mastered", masteryScore: 95 })];
     const progress = curriculumProgress(rows);
     expect(progress.canonicalMastered).toBe(1);
     expect(progress.canonicalMastered).toBeLessThanOrEqual(progress.canonicalCompleted);
@@ -342,6 +357,21 @@ describe("§15/§16 roadmap pace", () => {
 });
 
 describe("§19 achievements", () => {
+  it("awards phase completion for real workspace lesson IDs", () => {
+    const phase = occurrences[0].phaseSlug;
+    const rows = occurrences.filter((occurrence) => occurrence.phaseSlug === phase).map((occurrence, index) =>
+      lesson({
+        id: `phase-row-${index}`,
+        lessonId: occurrence.lessonSlug,
+        lessonHref: `/curriculum/${occurrence.occurrenceId}`,
+        phaseSlug: phase,
+        status: "completed",
+      })
+    );
+    const achievements = deriveAchievements({ lessons: rows, studySessions: [], quizAttempts: [], projectProgress: [], projectEvidence: [] });
+    expect(achievements.find((achievement) => achievement.id === "first-phase")?.earnedAt).toBe("2026-10-01T10:00:00.000Z");
+  });
+
   it("derives first-lesson from real completion timestamp", () => {
     const achievements = deriveAchievements({
       lessons: [lesson({ completedAt: "2026-03-01T10:00:00.000Z" })],

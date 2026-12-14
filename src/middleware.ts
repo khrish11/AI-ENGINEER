@@ -1,6 +1,6 @@
 import { auth } from "@/auth";
 import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import { loadPublishedProfile } from "@/lib/portfolio/publication";
 
 export const runtime = "nodejs";
 
@@ -22,8 +22,44 @@ export default auth((req) => {
     pathname.startsWith("/portfolio") ||
     pathname.startsWith("/api/portfolio/public");
 
+  if (pathname.startsWith("/portfolio/")) {
+    const username = decodeURIComponent(pathname.slice("/portfolio/".length)).split("/")[0] ?? "";
+    if (username) {
+      return loadPublishedProfile(username)
+        .then((profile) => {
+          if (!profile) {
+            return new NextResponse("Not found", {
+              status: 404,
+              headers: {
+                "Cache-Control": "no-store, max-age=0",
+                "Content-Type": "text/plain; charset=utf-8",
+              },
+            });
+          }
+          const response = NextResponse.next();
+          response.headers.set("Cache-Control", "no-store, max-age=0");
+          response.headers.set("CDN-Cache-Control", "no-store");
+          return response;
+        })
+        .catch(() =>
+          new NextResponse("Not found", {
+            status: 404,
+            headers: {
+              "Cache-Control": "no-store, max-age=0",
+              "Content-Type": "text/plain; charset=utf-8",
+            },
+          })
+        );
+    }
+  }
+
   if (isPublicRoute) {
-    return NextResponse.next();
+    const response = NextResponse.next();
+    if (pathname.startsWith("/portfolio/")) {
+      response.headers.set("Cache-Control", "no-store, max-age=0");
+      response.headers.set("CDN-Cache-Control", "no-store");
+    }
+    return response;
   }
 
   // Handle unauthenticated requests

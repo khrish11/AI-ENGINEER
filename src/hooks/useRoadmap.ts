@@ -41,7 +41,7 @@ export function useRoadmap() {
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const storeRef = useRef<RoadmapStore | null>(null);
-  const { progress, refetch } = useAllLessonProgress();
+  const { progress, refetch, loading: progressLoading, error: progressError } = useAllLessonProgress();
 
   const completion = useMemo(() => completionSets(progress), [progress]);
   const completionRef = useRef<CompletionSets>(completion);
@@ -53,9 +53,15 @@ export function useRoadmap() {
   }, []);
 
   const load = useCallback(async () => {
-    const loaded = await loadRoadmapStore();
-    applyStore(loaded);
-    setLoading(false);
+    try {
+      const loaded = await loadRoadmapStore();
+      applyStore(loaded);
+      setError(null);
+    } catch {
+      setError("Your saved roadmap could not be loaded. Reload to retry; your data has not been reset.");
+    } finally {
+      setLoading(false);
+    }
   }, [applyStore]);
 
   useEffect(() => {
@@ -195,9 +201,9 @@ export function useRoadmap() {
     placement: store?.placement ?? null,
     completion,
     progress,
-    loading,
+    loading: (loading || progressLoading) && !(error ?? progressError),
     working,
-    error,
+    error: error ?? progressError,
     ready: store ? isRoadmapReady(store) : false,
     actions,
   };

@@ -56,10 +56,11 @@ function WeekRow({
         className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan rounded-xl"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        aria-label={`Week ${week.weekNumber}, ${statusText}`}
       >
+        <span className="sr-only">Week {week.weekNumber}: </span>
         <span className="flex items-center gap-3 min-w-0">
           <span
+            aria-hidden="true"
             className={`w-8 h-8 shrink-0 rounded-lg flex items-center justify-center font-mono text-xs font-bold ${
               isBuffer
                 ? "bg-status-warning/20 text-status-warning"

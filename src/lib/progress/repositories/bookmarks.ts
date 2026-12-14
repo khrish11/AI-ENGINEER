@@ -63,13 +63,15 @@ export class BookmarksRepository {
       deletedAt: null,
       ...(existing ? bumpRevision(existing.localRevision) : {}),
     };
-    await db.bookmarks.put(record);
-    await syncQueue.enqueue({
-      entityType: "bookmark",
-      entityId: record.id,
-      operation: existing ? "update" : "create",
-      payload: record,
-      baseRevision: existing?.localRevision ?? 0,
+    await db.transaction("rw", [db.bookmarks, db.syncQueue], async () => {
+      await db.bookmarks.put(record);
+      await syncQueue.enqueueInTransaction({
+        entityType: "bookmark",
+        entityId: record.id,
+        operation: existing ? "update" : "create",
+        payload: record,
+        baseRevision: existing?.localRevision ?? 0,
+      });
     });
     return record;
   }
@@ -87,23 +89,25 @@ export class BookmarksRepository {
     const existing = await db.bookmarks.get(bookmarkId);
     if (!existing) return;
     const deletedAt = nowIso();
-    await db.bookmarks.update(bookmarkId, {
-      deletedAt,
-      ...bumpRevision(existing.localRevision),
-    });
-    await db.tombstones.put({
-      ...createBase(),
-      entityId: bookmarkId,
-      entityType: "bookmark",
-      deletedAt,
-      revision: existing.localRevision + 1,
-    });
-    await syncQueue.enqueue({
-      entityType: "bookmark",
-      entityId: bookmarkId,
-      operation: "delete",
-      payload: { ...existing, deletedAt },
-      baseRevision: existing.localRevision,
+    await db.transaction("rw", [db.bookmarks, db.tombstones, db.syncQueue], async () => {
+      await db.bookmarks.update(bookmarkId, {
+        deletedAt,
+        ...bumpRevision(existing.localRevision),
+      });
+      await db.tombstones.put({
+        ...createBase(),
+        entityId: bookmarkId,
+        entityType: "bookmark",
+        deletedAt,
+        revision: existing.localRevision + 1,
+      });
+      await syncQueue.enqueueInTransaction({
+        entityType: "bookmark",
+        entityId: bookmarkId,
+        operation: "delete",
+        payload: { ...existing, deletedAt },
+        baseRevision: existing.localRevision,
+      });
     });
   }
 

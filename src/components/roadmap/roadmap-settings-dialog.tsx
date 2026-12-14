@@ -11,7 +11,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { occurrenceById } from "@/lib/roadmap/config";
 import { todayIso } from "@/lib/roadmap/dates";
 import { BUFFER_PREFERENCES, type BufferPreference, type RoadmapSettings } from "@/lib/roadmap/types";

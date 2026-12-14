@@ -58,9 +58,7 @@ export default defineConfig({
     // Use the production server in CI so route compilation cannot race across
     // tests or reuse a partially-written .next development bundle. Locally, start
     // the dev server with the isolated e2e env (see scripts/start-e2e-server.cjs).
-    command: process.env.CI
-      ? "node scripts/start-playwright-server.cjs"
-      : "node scripts/start-e2e-server.cjs",
+    command: "node scripts/start-playwright-server.cjs",
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

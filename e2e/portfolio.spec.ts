@@ -60,9 +60,6 @@ test.describe("Portfolio (§52)", () => {
   });
 
   test("full publish journey runs only with an authenticated test session", async ({ page }) => {
-    // Known product defect: unknown/removed public portfolio routes render the not-found UI
-    // but respond HTTP 200 (reproduces on production 3fe4284 — see recovery report BUG-007).
-    test.fixme(true, "BUG-007: not-found routes return HTTP 200; page-level 404 assertion cannot pass");
     const status = await authStatus(page);
     test.skip(!status.authenticated, "Auth environment absent — portfolio publish journey skipped");
 

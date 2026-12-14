@@ -34,13 +34,15 @@ export class StudySessionsRepository {
       endedAt: input.endedAt ?? null,
       durationSeconds: input.durationSeconds,
     };
-    await db.studySessions.add(record);
-    await syncQueue.enqueue({
-      entityType: "study_session",
-      entityId: record.id,
-      operation: "create",
-      payload: record,
-      baseRevision: 0,
+    await db.transaction("rw", [db.studySessions, db.syncQueue], async () => {
+      await db.studySessions.add(record);
+      await syncQueue.enqueueInTransaction({
+        entityType: "study_session",
+        entityId: record.id,
+        operation: "create",
+        payload: record,
+        baseRevision: 0,
+      });
     });
     return record;
   }

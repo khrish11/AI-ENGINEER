@@ -1,5 +1,6 @@
 import type { LessonProgress, QuizAttempt, StudySession, ProjectProgress, ProjectEvidence } from "@/lib/progress/db";
 import { occurrences } from "@/lib/roadmap/config";
+import { canonicalKeyForProgress } from "@/lib/roadmap/progress";
 import { projectCatalog } from "@/lib/projects/catalog";
 import { validSessions } from "./study-time";
 
@@ -113,7 +114,8 @@ function phaseCompletionTimestamp(lessons: LessonProgress[]): string | null {
   for (const row of lessons) {
     if (row.status !== "completed" && row.status !== "mastered") continue;
     const at = row.completedAt ?? row.updatedAt;
-    if (at) canonicalDone.set(row.lessonId, at);
+    const key = canonicalKeyForProgress(row);
+    if (at && key) canonicalDone.set(key, at);
   }
   const phaseKeys = new Map<string, Set<string>>();
   for (const occurrence of occurrences) {

@@ -1,4 +1,5 @@
 import { v4 as uuidv4 } from "uuid";
+import { fetchAuthStatus } from "@/lib/auth/client-status";
 import { db, type SyncStatus } from "../db";
 import { syncQueue } from "../sync-queue";
 import { getOrCreateDeviceId, getLocalProfile, updateLastSync } from "../device";
@@ -46,6 +47,8 @@ export interface QueuedRemoteChange {
   updatedAt: string;
 }
 
+export class SyncAuthenticationError extends Error {}
+
 export async function flushSyncQueue(): Promise<
   SyncResponse | { skipped: "offline" | "guest" | "unauthenticated" | "backoff" }
 > {
@@ -81,6 +84,11 @@ export async function flushSyncQueue(): Promise<
     return { skipped: "backoff" };
   }
 
+  const auth = await fetchAuthStatus();
+  if (!auth.authenticated || !profile.email || profile.email.toLowerCase() !== auth.user?.email?.toLowerCase()) {
+    throw new SyncAuthenticationError("Sign in to the original account before synchronizing this device's saved changes.");
+  }
+
   const deviceId = await getOrCreateDeviceId();
   const metadata = await db.syncMetadata.get("sync_meta");
   // First sync ever on this device: the server treats a null cursor as
@@ -108,22 +116,21 @@ export async function flushSyncQueue(): Promise<
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
+  }).catch(async (cause) => {
+    for (const item of eligible) await syncQueue.recordFailure(item.id, item.mutationId, true);
+    throw cause;
   });
 
   if (response.status === 401) {
-    return { skipped: "unauthenticated" };
+    throw new SyncAuthenticationError("Your session expired. Sign in again to synchronize. Your changes remain saved on this device.");
   }
 
   if (!response.ok) {
     // Only touch rows this batch still owns. If a newer mutation coalesced
     // into one while the request was in flight (its mutationId turned over),
     // leave it pending — a stale 5xx/4xx must not retry/fail fresh work.
-    const current = await db.syncQueue.bulkGet(eligible.map((item) => item.id));
-    for (let i = 0; i < eligible.length; i += 1) {
-      const item = eligible[i];
-      if (current[i]?.mutationId !== item.mutationId) continue;
-      if (response.status >= 500) await syncQueue.incrementRetry(item.id);
-      else await syncQueue.markFailed(item.id);
+    for (const item of eligible) {
+      await syncQueue.recordFailure(item.id, item.mutationId, response.status >= 500 || response.status === 429 || response.status === 408);
     }
     throw new Error(`Sync failed: ${response.status}`);
   }
@@ -137,7 +144,15 @@ export async function flushSyncQueue(): Promise<
   }
 
   const rejectedIds = new Set(json.rejected.map((r) => r.entityId));
-  const acceptedItems = eligible.filter((item) => !rejectedIds.has(item.entityId));
+  const acceptedIds = new Set(json.accepted);
+  const unacknowledged = eligible.filter((item) => !acceptedIds.has(item.entityId) && !rejectedIds.has(item.entityId));
+  if (unacknowledged.length > 0) {
+    // A valid JSON response is not proof of persistence. Keep the entire batch
+    // for an idempotent retry rather than dropping work the server omitted.
+    for (const item of unacknowledged) await syncQueue.recordFailure(item.id, item.mutationId, true);
+    throw new Error("The server did not acknowledge all changes. Local changes are retained for retry.");
+  }
+  const acceptedItems = eligible.filter((item) => acceptedIds.has(item.entityId) && !rejectedIds.has(item.entityId));
   // Acknowledge by identity, not just row id: rows re-mutated during this
   // request stay pending so their newer mutation is flushed next cycle.
   await syncQueue.acknowledgeCommitted(
@@ -147,9 +162,7 @@ export async function flushSyncQueue(): Promise<
   for (const rejected of json.rejected) {
     const item = eligible.find((p) => p.entityId === rejected.entityId);
     if (!item) continue;
-    if ((await db.syncQueue.get(item.id))?.mutationId !== item.mutationId) continue;
-    if (rejected.retryable) await syncQueue.incrementRetry(item.id);
-    else await syncQueue.markFailed(item.id);
+    await syncQueue.recordFailure(item.id, item.mutationId, Boolean(rejected.retryable));
   }
 
   for (const conflict of json.conflicts) {

@@ -4,7 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { BookOpen, CheckCircle, Clock, GitCommit, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { useAllLessonProgress } from "@/hooks/useProgressOverview";
+import { useRoadmapSnapshot } from "@/hooks/useRoadmapSnapshot";
+import { nextActionableItem } from "@/lib/roadmap/next-action";
 
 export interface PhaseDisplayData {
   number: number;
@@ -34,7 +35,10 @@ export function CurriculumExplorerClient({
 }: CurriculumExplorerClientProps) {
   const [searchQuery, setSearchQuery] = React.useState("");
   const [selectedTier, setSelectedTier] = React.useState<string>("all");
-  const { progress } = useAllLessonProgress();
+  const { progress, plan, completion, error } = useRoadmapSnapshot();
+  const [collapsed, setCollapsed] = React.useState<string[]>([]);
+  const [preferencesReady, setPreferencesReady] = React.useState(false);
+  const [jumpRequested, setJumpRequested] = React.useState(false);
 
   const phaseCounts = React.useMemo(() => {
     const map = new Map<string, { started: number; completed: number }>();
@@ -66,12 +70,35 @@ export function CurriculumExplorerClient({
   }, [initialPhases, searchQuery, selectedTier]);
 
   const [flat, setFlat] = React.useState(false);
-  const currentPhase = initialPhases.find(phase => (phaseCounts.get(phase.slug)?.completed ?? 0) < phase.lessonCount)?.slug;
+  React.useEffect(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem("curriculum-navigation-v1") ?? "null");
+      if (stored?.version === 1) {
+        setFlat(stored.flat === true);
+        if (Array.isArray(stored.collapsed)) setCollapsed(stored.collapsed.filter((slug: unknown) => typeof slug === "string" && initialPhases.some(phase => phase.slug === slug)));
+      }
+    } catch { /* Storage is optional; browsing must work in restricted browsers. */ }
+    setPreferencesReady(true);
+  }, [initialPhases]);
+  React.useEffect(() => {
+    if (!preferencesReady) return;
+    try { localStorage.setItem("curriculum-navigation-v1", JSON.stringify({ version: 1, flat, collapsed })); } catch { /* Device preference only. */ }
+  }, [preferencesReady, flat, collapsed]);
+  const currentPhase = plan
+    ? nextActionableItem(plan, completion.completed)?.phaseSlug
+    : initialPhases.find(phase => (phaseCounts.get(phase.slug)?.completed ?? 0) < phase.lessonCount)?.slug;
+  React.useEffect(() => {
+    if (!jumpRequested || !currentPhase) return;
+    document.getElementById(`phase-${currentPhase}`)?.focus();
+    setJumpRequested(false);
+  }, [jumpRequested, currentPhase]);
   const hasFilter = Boolean(searchQuery || selectedTier !== "all");
   function resetFilters() {
     setSearchQuery("");
     setSelectedTier("all");
   }
+
+  if (error) return <div role="alert">{error} <button type="button" onClick={() => window.location.reload()}>Reload saved progress</button></div>;
 
   return (
     <div className="min-w-0 space-y-7">
@@ -129,6 +156,16 @@ export function CurriculumExplorerClient({
             </button>
           )}
         </div>
+        <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="Phase navigation">
+          <button type="button" disabled={!currentPhase} onClick={() => {
+            resetFilters();
+            setCollapsed(values => values.filter(slug => slug !== currentPhase));
+            setJumpRequested(true);
+          }} className="min-h-11 rounded border border-border px-3 text-sm font-medium disabled:opacity-50">Jump to My Phase</button>
+          <button type="button" onClick={() => setCollapsed([])} className="min-h-11 rounded border border-border px-3 text-sm">Expand All</button>
+          <button type="button" onClick={() => setCollapsed(initialPhases.map(phase => phase.slug))} className="min-h-11 rounded border border-border px-3 text-sm">Collapse All</button>
+          <button type="button" onClick={() => setCollapsed(initialPhases.filter(phase => phase.lessonCount > 0 && (phaseCounts.get(phase.slug)?.completed ?? 0) >= phase.lessonCount).map(phase => phase.slug))} className="min-h-11 rounded border border-border px-3 text-sm">Collapse completed phases</button>
+        </div>
 
         {filteredPhases.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-card px-5 py-14 text-center">
@@ -167,22 +204,21 @@ export function CurriculumExplorerClient({
                         <span className="font-semibold text-action">Phase <span className="font-mono">{String(phase.number).padStart(2, "0")}</span></span>
                         <span aria-hidden="true" className="h-3 w-px bg-border" />
                         <span className="text-muted-foreground">{phase.tier}</span>
-                        {phase.number > 0 && (
-                          <>
-                            <span aria-hidden="true" className="h-3 w-px bg-border" />
-                            <span className="text-muted-foreground">Builds on Phase <span className="font-mono">{String(phase.number - 1).padStart(2, "0")}</span></span>
-                          </>
-                        )}
                         {isComplete ? <span className="ml-auto flex items-center gap-1 font-medium text-action"><CheckCircle size={14} /> Done</span>
                           : isCurrent ? <span className="ml-auto font-medium text-action">{started > 0 ? "In Progress" : "Up next"}</span>
                             : started > 0 && <span className="ml-auto font-medium text-action">In Progress</span>}
                       </div>
-                      <h3 className="text-xl font-semibold leading-snug tracking-tight text-foreground group-hover:text-accent-cyan">{phase.title}</h3>
+                      <h3 id={`phase-${phase.slug}`} tabIndex={-1} className="scroll-mt-24 text-xl font-semibold leading-snug tracking-tight text-foreground group-hover:text-accent-cyan">{phase.title}</h3>
+                      <button type="button" aria-expanded={!collapsed.includes(phase.slug)} aria-controls={`phase-details-${phase.slug}`} onClick={() => setCollapsed(values => values.includes(phase.slug) ? values.filter(slug => slug !== phase.slug) : [...values, phase.slug])} className="mt-2 min-h-10 text-sm font-medium text-action">
+                        {collapsed.includes(phase.slug) ? "Show phase details" : "Hide phase details"}
+                      </button>
+                      <div id={`phase-details-${phase.slug}`} hidden={collapsed.includes(phase.slug)}>
                       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{phase.description}</p>
                       <details className="mt-3"><summary className="min-h-10 cursor-pointer text-sm font-medium">Topics in this phase</summary>
                         <ul aria-label="Topics" className="mt-4 flex flex-wrap gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
                           {phase.topics.map((topic) => <li key={topic} className="rounded-md bg-muted px-2 py-1">{topic}</li>)}
                         </ul></details>
+                      </div>
                       <div className="mt-auto pt-5">
                         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

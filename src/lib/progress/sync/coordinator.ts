@@ -1,6 +1,8 @@
+import { liveQuery } from "dexie";
+import { db } from "../db";
 import { syncQueue } from "../sync-queue";
 import { getLocalProfile, markAuthenticated, markCloudSnapshotPulled, markGuest } from "../device";
-import { flushSyncQueue, mergeOnSignIn } from "./client";
+import { flushSyncQueue, mergeOnSignIn, SyncAuthenticationError } from "./client";
 import { fetchAuthStatus, type ClientAuthStatus } from "@/lib/auth/client-status";
 import type { MergeSummary } from "../merge";
 
@@ -144,7 +146,8 @@ async function runCycle(): Promise<void> {
     }
   } catch (err) {
     lastError = err instanceof Error ? err.message : "Sync failed";
-    scheduleRetry();
+    if (err instanceof SyncAuthenticationError) clearRetry();
+    else scheduleRetry();
   } finally {
     syncing = false;
     emit();
@@ -172,6 +175,9 @@ export function ensureProfileReconciled(options?: {
     const profile = await getLocalProfile();
     if (status.authenticated) {
       const email = status.user?.email ?? null;
+      if (profile?.email && profile.email.toLowerCase() !== email?.toLowerCase()) {
+        throw new SyncAuthenticationError("This device contains another account's learning data. Sign back into the original account before synchronizing.");
+      }
       const promote = !profile?.isAuthenticated;
       // Cloud-snapshot restore is an *explicit* merge action (settings sign-in
       // / Sync now), never a side effect of passively noticing a session.
@@ -234,6 +240,24 @@ export async function requestManualSync(): Promise<CoordinatorSnapshot> {
   return snapshot();
 }
 
+let recoveryPromise: Promise<CoordinatorSnapshot> | null = null;
+export function retryExhaustedSync(): Promise<CoordinatorSnapshot> {
+  if (recoveryPromise) return recoveryPromise;
+  recoveryPromise = (async () => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) throw new Error("Reconnect before retrying saved changes.");
+    const result = await ensureProfileReconciled();
+    if (!result.authenticated) throw new Error("Sign in again before retrying saved changes.");
+    // Settle existing work before changing retry eligibility. The transaction
+    // preserves identities and serializes recovery against edits in other tabs.
+    if (syncing) await pump();
+    await syncQueue.retryExhausted();
+    clearDebounce();
+    await pump();
+    return snapshot();
+  })().finally(() => { recoveryPromise = null; });
+  return recoveryPromise;
+}
+
 /** Global listeners + startup reconcile. Refcounted so React StrictMode
  * double-mounts (and multi-instance usage) attach exactly one listener set. */
 export function initSyncCoordinator(): () => void {
@@ -254,9 +278,31 @@ export function initSyncCoordinator(): () => void {
     ) {
       const item = await prototypeEnqueue.call(this, input);
       scheduleSync();
+      // Publish the new queue state immediately; otherwise the badge can
+      // still say Synced throughout the debounce window after a local save.
+      emit();
       return item;
     };
     syncQueue.enqueue = wrappedEnqueue;
+    // Atomic repository transactions deliberately bypass the standalone
+    // enqueue() wrapper and write through enqueueInTransaction(). Observe the
+    // committed queue table instead of function-call interposition: liveQuery
+    // emits only after IndexedDB commits, so a learner-visible write and its
+    // durable mutation are both guaranteed to exist before a pump is scheduled.
+    const queueSubscription = liveQuery(() =>
+      db.syncQueue.filter((item) => item.syncStatus !== "failed").toArray()
+    ).subscribe({
+      next: (rows) => {
+        if (rows.length > 0) {
+          scheduleSync();
+          emit();
+        }
+      },
+      error: (err) => {
+        lastError = err instanceof Error ? err.message : "Synchronization queue observation failed";
+        emit();
+      },
+    });
     window.addEventListener("online", onOnline);
     document.addEventListener("visibilitychange", onVisibility);
     void ensureProfileReconciled().catch((err) => {
@@ -266,6 +312,7 @@ export function initSyncCoordinator(): () => void {
       emit();
     });
     initSyncCoordinatorCleanup = () => {
+      queueSubscription.unsubscribe();
       if (syncQueue.enqueue === wrappedEnqueue) {
         syncQueue.enqueue = prototypeEnqueue;
       }

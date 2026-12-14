@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { defaultSettings } from "@/lib/roadmap/store";
-import type { RoadmapSettings, RoadmapStore } from "@/lib/roadmap/types";
+import type { RoadmapStore } from "@/lib/roadmap/types";
 
 export function useRoadmapSettings(store: RoadmapStore | null) {
   return useMemo(() => {

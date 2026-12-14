@@ -34,9 +34,9 @@ const env = {
   E2E_PORT: process.env.E2E_PORT || "3300",
 };
 
-const res = spawnSync("npx", ["playwright", "test", ...process.argv.slice(2)], {
+const playwrightCli = path.join(__dirname, "..", "node_modules", "playwright", "cli.js");
+const res = spawnSync(process.execPath, [playwrightCli, "test", ...process.argv.slice(2)], {
   env,
   stdio: "inherit",
-  shell: true,
 });
 process.exit(res.status ?? 1);

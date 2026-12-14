@@ -5,6 +5,7 @@ import { EVIDENCE_PROVENANCE } from "@/lib/portfolio/public-view";
 import { validateSlug } from "@/lib/portfolio/slug";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 type Props = { params: Promise<{ username: string }> };
 

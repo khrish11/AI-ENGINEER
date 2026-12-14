@@ -101,6 +101,9 @@ describe("roadmap completion resolution", () => {
     expect(
       canonicalKeyForProgress({ lessonId: "unrelated", lessonHref: "/resources", status: "completed" })
     ).toBeNull();
+    expect(
+      canonicalKeyForProgress({ lessonId: "01-dev-environment", phaseSlug: "00-setup-and-tooling", status: "completed" })
+    ).toBe("00-setup-and-tooling/01-dev-environment");
   });
 
   it("marks started, completed, mastered, and needs-review sets", () => {

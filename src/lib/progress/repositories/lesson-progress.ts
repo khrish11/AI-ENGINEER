@@ -140,13 +140,15 @@ export class LessonProgressRepository {
       masteredAt,
     };
 
-    await db.lessonProgress.put(record);
-    await syncQueue.enqueue({
-      entityType: "lesson_progress",
-      entityId: record.id,
-      operation: existing ? "update" : "create",
-      payload: record,
-      baseRevision: existing?.localRevision ?? 0,
+    await db.transaction("rw", [db.lessonProgress, db.syncQueue], async () => {
+      await db.lessonProgress.put(record);
+      await syncQueue.enqueueInTransaction({
+        entityType: "lesson_progress",
+        entityId: record.id,
+        operation: existing ? "update" : "create",
+        payload: record,
+        baseRevision: existing?.localRevision ?? 0,
+      });
     });
     return record;
   }
