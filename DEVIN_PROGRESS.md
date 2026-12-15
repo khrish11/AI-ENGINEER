@@ -586,3 +586,21 @@ Implemented (presentation-only): independent landing headline/copy; compacted da
 Verification: baseline + after screenshots (1440/768/390, dark; dashboard+curriculum light 1440) in `reports/ui-review/` — zero axe violations, zero page overflow; typecheck, lint, 63/515 Vitest, production build, and 25 affected chromium e2e all pass; analytics spec updated to assert the corrected label. Hosted checks green: validate 2m17s, e2e 3m52s, Devin Review, Vercel, Preview Comments. Isolated Preview READY: https://ai-engineer-os-git-codex-front-4a1c85-girishs-projects-b67cdbb2.vercel.app
 
 Verdict: READY FOR OWNER UI REVIEW — not merged, not promoted to production.
+
+## Frontend UX round 2 — PR #17 review findings + deeper pass (2026-12-15)
+
+Owner review found 3 unresolved threads; fixed at head pending:
+
+1. **Current-week keyboard focus** (Devin): `Jump to current week` scrolled but left focus on the button, so next Tab jumped back to week 1. Now a `jumpRequested` flag triggers a post-render effect that focuses the current week's disclosure button (`preventScroll`) then smooth-scrolls it into center. Covered from All weeks and from a filter that hid the current week (filter resets to `all` first, effect fires after the re-rendered rows exist).
+2. **Past weeks omits expired buffers** (Devin): the renamed filter still restricted to `kind === "study"`, hiding ended buffer weeks (e.g. monthly-buffer week 4 while in week 5). Now filters on `endDate < today` alone; `Buffers` remains the dedicated buffer-only view.
+3. **Missing handoff documentation** (Codex P1): both `DEVIN_PROGRESS.md` and `LEARNING_IMPROVEMENT_REVIEW.md` updated for the material frontend changes per AGENTS.md.
+
+### Deeper visual improvements (round 2)
+
+- **Project Studio**: Phase/Skill/Track selects grouped into a collapsed "Advanced filters" details panel with active-count badge and Clear control; search + difficulty pills stay lead controls; raw slugs replaced with humanized labels (`labelizeFilterOption`, acronym-aware). In-progress section separation already present.
+- **Analytics**: 8-tile metric wall split — primary row (Lessons completed, Curriculum progress, Study time, Current streak) + collapsible "More metrics" (Lessons mastered, Projects completed, Assessments taken, Roadmap progress).
+- **Sign-in experience**: focused destination view wrapped in a bordered surface card with shadow, tighter max-w-md measure.
+- **Lesson reader**: audited against brief — already meets spec (16px base, 1.8 line-height, 68ch measure, code copy/filename bar, katex overflow, sticky progress aside, breadcrumb, pill tabs); no change needed.
+- **Design consistency**: palette untouched (contrast-safe theme + theme-switching fix preserved); heading scale already within the 32–40px brief range.
+
+Constraints preserved: no backend/sync/auth/learner-data/canonical-ID changes.

@@ -593,3 +593,39 @@ Vercel auto-deployed `main` to Production: deployment `https://ai-engineer-99sei
 - Runtime logs: 0 records, no errors in the post-deploy window.
 
 No learner data was mutated, no IndexedDB reset, no staging-to-production copying, and no destructive operation performed. Rollback baseline remains `71462a2e8f316573f0e7674002b7923c983ca208` (previous production deployment `ai-engineer-aawolnkfv`, 3d old) via Vercel rollback or reviewed git revert.
+
+---
+
+## Frontend UX review package — implementation record (PR #17)
+
+Branch `codex/frontend-ux-improvements`. Presentation-only; backend, sync, auth, and learner data untouched.
+
+### Implemented
+
+- Landing: independent headline ("Your workspace for mastering AI engineering.") + copy; visualization/stats/chapters/sign-in flow unchanged.
+- Dashboard: continue-learning hero compacted (type clamp, tighter padding) so next action sits higher.
+- Curriculum explorer: scattered controls (search, tier pills, phase actions, count/reset) consolidated into one toolbar; Jump to My Phase prominent.
+- Roadmap timeline: "Completed" filter renamed **Past weeks**; Upcoming includes the in-progress week; filters stay reachable on empty results; Jump to current week added; duplicated status pills removed.
+- Navigation: sidebar collapse preference persisted (localStorage).
+- Analytics: stale hardcoded 541 hint replaced with derived canonical/occurrence counts.
+
+### Round 2 (owner review findings + deeper pass)
+
+- `week-timeline`: Jump to current week now moves keyboard focus to the current week's disclosure button after the filtered rows render, then smooth-scrolls it to center.
+- `week-timeline`: Past weeks filters by `endDate < today` alone — expired buffer weeks are no longer hidden (Buffers remains the dedicated buffer view).
+- Project Studio: Phase/Skill/Track grouped into collapsible Advanced filters with active-count badge + Clear; humanized option labels replace raw slugs.
+- Analytics: metric wall split into primary group + collapsible "More metrics" group.
+- Sign-in: destination view wrapped in a bordered surface card with shadow.
+- Handoff docs updated per AGENTS.md (this file + `DEVIN_PROGRESS.md`).
+
+### Review-thread classification
+
+| Finding | Verdict | Fix |
+|---|---|---|
+| Jump focus left behind | CONFIRMED DEFECT | focus + scroll effect after render |
+| Past weeks omits expired buffers | CONFIRMED DEFECT | end-date-only filter |
+| Handoff docs not updated | CONFIRMED DEFECT | both docs updated |
+
+### Verification
+
+Baseline + after screenshots (`reports/ui-review/`, 1440/768/390 dark + light variants): 0 axe violations, 0px overflow. Typecheck, lint, 63 files / 515 Vitest, production build, 25 affected chromium e2e — all pass. Hosted checks green; isolated Preview READY. Not merged; not promoted.

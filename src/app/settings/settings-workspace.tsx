@@ -298,13 +298,15 @@ export function SettingsWorkspace({ destination, initialTab = "account" }: { des
           <Link href="/" className="inline-flex min-h-11 items-center gap-2 font-semibold tracking-tight"><Layers3 className="text-accent-cyan" size={22} aria-hidden="true" /> AI Engineer OS</Link>
           <Link href="/settings" className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground">Device settings</Link>
         </header>
-        <section id="account" className="m-auto w-full max-w-lg py-16">
-          <h1 className="text-4xl font-semibold leading-tight tracking-[-.055em] sm:text-5xl">Sign in to continue.</h1>
-          <p className="mb-7 mt-4 max-w-md leading-relaxed text-muted-foreground">Use your learning account to open the workspace and pick up your roadmap, lessons and notes.</p>
-          {providerActions}
-          {!authStatusSettled && <p role="status" className="mt-4 text-sm text-muted-foreground">Checking sign-in options…</p>}
-          {authStatusSettled && !authStatus.configured && <p role="status" data-testid="auth-config-hint" className="mt-4 text-sm text-muted-foreground">Sign-in is unavailable on this installation. Open device settings for configuration details.</p>}
-          {error && <p role="alert" className="mt-4 text-sm text-status-error">{error}</p>}
+        <section id="account" className="m-auto w-full max-w-md py-16">
+          <div className="rounded-2xl border border-border bg-surface/70 px-8 py-10 shadow-[0_18px_60px_rgba(0,0,0,0.35)]">
+            <h1 className="text-3xl font-semibold leading-tight tracking-[-.045em] sm:text-4xl">Sign in to continue.</h1>
+            <p className="mb-7 mt-4 leading-relaxed text-muted-foreground">Use your learning account to open the workspace and pick up your roadmap, lessons and notes.</p>
+            {providerActions}
+            {!authStatusSettled && <p role="status" className="mt-4 text-sm text-muted-foreground">Checking sign-in options…</p>}
+            {authStatusSettled && !authStatus.configured && <p role="status" data-testid="auth-config-hint" className="mt-4 text-sm text-muted-foreground">Sign-in is unavailable on this installation. Open device settings for configuration details.</p>}
+            {error && <p role="alert" className="mt-4 text-sm text-status-error">{error}</p>}
+          </div>
           <Link href="/" className="mt-6 inline-flex min-h-11 items-center text-sm font-medium text-accent-cyan hover:underline">Back to course overview</Link>
         </section>
       </main>

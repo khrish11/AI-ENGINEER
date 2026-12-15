@@ -175,11 +175,6 @@ export function AnalyticsPageClient() {
               hint={`${curriculum.canonicalTotal} canonical lessons · ${curriculum.byPhase.reduce((sum, phase) => sum + phase.occurrences, 0)} scheduled occurrences`}
             />
             <MetricCard
-              label="Lessons mastered"
-              value={overview.lessonsMastered.toString()}
-              hint="Mastered canonical identities"
-            />
-            <MetricCard
               label="Curriculum progress"
               value={`${overview.curriculum.occurrencesCompleted} of ${curriculum.byPhase.reduce(
                 (sum, phase) => sum + phase.occurrences,
@@ -193,26 +188,39 @@ export function AnalyticsPageClient() {
               hint={`${overview.studyTime.sessionCount} valid sessions`}
             />
             <MetricCard
-              label="Projects completed"
-              value={overview.projectsCompleted.toString()}
-              hint={`${overview.projectsMastered} mastered, ${overview.projectsInProgress} active`}
-            />
-            <MetricCard
-              label="Assessments taken"
-              value={overview.assessmentsTaken.toString()}
-              hint="Valid attempts recorded"
-            />
-            <MetricCard
-              label="Roadmap progress"
-              value={overview.roadmapProgress === null ? "—" : `${overview.roadmapProgress}%`}
-              hint="From your plan, when one exists"
-            />
-            <MetricCard
               label="Current streak"
               value={streaks ? `${streaks.currentStreak}d` : "—"}
               hint={`A study day = ≥ ${streaks?.minSessionMinutes ?? 10} min of recorded sessions`}
             />
           </div>
+
+          <details className="rounded-lg border border-border bg-surface/50">
+            <summary className="flex min-h-10 cursor-pointer items-center px-3 text-sm font-medium text-foreground select-none">
+              More metrics
+            </summary>
+            <div className="grid gap-3 border-t border-border/60 px-3 py-3 sm:grid-cols-2 lg:grid-cols-4">
+              <MetricCard
+                label="Lessons mastered"
+                value={overview.lessonsMastered.toString()}
+                hint="Mastered canonical identities"
+              />
+              <MetricCard
+                label="Projects completed"
+                value={overview.projectsCompleted.toString()}
+                hint={`${overview.projectsMastered} mastered, ${overview.projectsInProgress} active`}
+              />
+              <MetricCard
+                label="Assessments taken"
+                value={overview.assessmentsTaken.toString()}
+                hint="Valid attempts recorded"
+              />
+              <MetricCard
+                label="Roadmap progress"
+                value={overview.roadmapProgress === null ? "—" : `${overview.roadmapProgress}%`}
+                hint="From your plan, when one exists"
+              />
+            </div>
+          </details>
 
           <div className="grid gap-6 lg:grid-cols-2">
             <CompletionVelocity lessons={bundle?.sources.lessons ?? []} periodStart={new Date(periodStart)} />

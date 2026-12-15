@@ -159,12 +159,22 @@ export function WeekTimeline({
   const filtered = plan.weeks.filter((week) => {
     if (filter === "all") return true;
     if (filter === "buffers") return week.kind === "buffer";
-    if (filter === "completed") return week.endDate < today && week.kind === "study";
+    if (filter === "completed") return week.endDate < today;
     return week.endDate >= today;
   });
   const currentWeek = plan.weeks.find(
     (week) => week.startDate <= today && today <= week.endDate
   );
+  const [jumpRequested, setJumpRequested] = React.useState(false);
+  React.useEffect(() => {
+    if (!jumpRequested || !currentWeek) return;
+    setJumpRequested(false);
+    const disclosure = document
+      .getElementById(`week-${currentWeek.index}`)
+      ?.querySelector("button");
+    disclosure?.focus({ preventScroll: true });
+    disclosure?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [jumpRequested, currentWeek]);
 
   return (
     <div className="space-y-3">
@@ -197,11 +207,7 @@ export function WeekTimeline({
             type="button"
             onClick={() => {
               setFilter("all");
-              setTimeout(() => {
-                document
-                  .getElementById(`week-${currentWeek.index}`)
-                  ?.scrollIntoView({ behavior: "smooth", block: "center" });
-              }, 50);
+              setJumpRequested(true);
             }}
             className="ml-auto rounded-md border border-accent-cyan/30 bg-accent-cyan/15 px-2.5 py-1.5 text-xs font-medium text-accent-cyan transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan"
           >
