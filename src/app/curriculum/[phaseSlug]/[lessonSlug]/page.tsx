@@ -19,6 +19,7 @@ import { LessonProjectsPanel } from "@/components/curriculum/lesson-projects-pan
 import { getLessonDetails, getPhaseDetails } from "@/lib/curriculum/service";
 import { getResourcesForLesson } from "@/lib/resources/service";
 import { getProjectsForPhase } from "@/lib/projects/catalog";
+import { InteractiveFigure, figureKindForLesson } from "@/components/lessons/interactive-figure";
 import {
   BookOpen,
   Clock,
@@ -90,6 +91,7 @@ export default async function LessonPage({ params, searchParams }: LessonPagePro
   };
 
   const lessonHref = `/curriculum/${phaseSlug}/${lessonSlug}`;
+  const figureKind = figureKindForLesson(lessonSlug);
 
   return (
     <PageLayout>
@@ -171,6 +173,7 @@ export default async function LessonPage({ params, searchParams }: LessonPagePro
           {/* Tab 1: Overview */}
           <TabsContent value="overview" className="space-y-6">
             <LessonOverviewProgress lessonId={lesson.id} availability={availability} />
+            {figureKind && <InteractiveFigure kind={figureKind} />}
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg">Learning Objectives</CardTitle>

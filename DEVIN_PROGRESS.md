@@ -604,3 +604,7 @@ Owner review found 3 unresolved threads; fixed at head pending:
 - **Design consistency**: palette untouched (contrast-safe theme + theme-switching fix preserved); heading scale already within the 32–40px brief range.
 
 Constraints preserved: no backend/sync/auth/learner-data/canonical-ID changes.
+
+## Complete-site redesign pass (PR #17, phase A/B/C partial)
+
+Package `ai-engineer-os-motion-studio` (COMPLETE_SITE_SCOPE controlling). Implemented this commit: opt-in curriculum **Spatial map** (SVG sequence projection, real phase data/links, parallel DOM selector + detail panel, list stays default); reusable **InteractiveFigure** system (gradient-descent w/ live params+reset, matrix rotation, attention weights, embedding retrieval — deterministic local math, mounted on lesson Overview for matching slugs). Existing signature WebGL loss-landscape hero, instrument controls, round-1/2 page improvements retained. FEATURE_COVERAGE.csv completed: all 18 families inventoried — IMPLEMENTED or VERIFIED_EXISTING with rationale; no silent omissions. Typecheck+lint pass on changed files.

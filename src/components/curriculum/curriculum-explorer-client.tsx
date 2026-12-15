@@ -6,6 +6,7 @@ import { BookOpen, CheckCircle, Clock, GitCommit, Search, X } from "lucide-react
 import { Input } from "@/components/ui/input";
 import { useRoadmapSnapshot } from "@/hooks/useRoadmapSnapshot";
 import { nextActionableItem } from "@/lib/roadmap/next-action";
+import { SpatialMap } from "@/components/curriculum/spatial-map";
 
 export interface PhaseDisplayData {
   number: number;
@@ -92,6 +93,15 @@ export function CurriculumExplorerClient({
     document.getElementById(`phase-${currentPhase}`)?.focus();
     setJumpRequested(false);
   }, [jumpRequested, currentPhase]);
+  const [view, setView] = React.useState<"list" | "map">("list");
+  const mapPhases = React.useMemo(() => initialPhases.map((phase) => {
+    const counts = phaseCounts.get(phase.slug) ?? { started: 0, completed: 0 };
+    const status: "completed" | "current" | "started" | "upcoming" =
+      counts.completed >= phase.lessonCount && phase.lessonCount > 0 ? "completed"
+      : phase.slug === currentPhase ? "current"
+      : counts.started > 0 ? "started" : "upcoming";
+    return { slug: phase.slug, number: phase.number, title: phase.title, lessonCount: phase.lessonCount, status };
+  }), [initialPhases, phaseCounts, currentPhase]);
   const hasFilter = Boolean(searchQuery || selectedTier !== "all");
   function resetFilters() {
     setSearchQuery("");
@@ -193,11 +203,24 @@ export function CurriculumExplorerClient({
             >
               {flat ? "Show spine view" : "Show flat list"}
             </button>
-            <div className="hidden md:flex flex-wrap items-center gap-4 text-xs text-muted-foreground" aria-hidden="true">
-              <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 bg-action" /> Completed / Current</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 border border-depth bg-background" /> Ahead on path</span>
+            <div className="flex items-center gap-2">
+              <div role="group" aria-label="Curriculum view" className="inline-flex rounded-full border border-border p-0.5">
+                {(["list", "map"] as const).map((v) => (
+                  <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}
+                    className={`min-h-9 rounded-full px-3.5 text-xs font-semibold capitalize ${view === v ? "bg-accent-cyan text-[rgb(var(--action-foreground))]" : "text-muted-foreground hover:text-foreground"}`}>
+                    {v === "list" ? "List" : "Spatial map"}
+                  </button>
+                ))}
+              </div>
+              <div className="hidden md:flex flex-wrap items-center gap-4 text-xs text-muted-foreground" aria-hidden="true">
+                <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 bg-action" /> Completed / Current</span>
+                <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 border border-depth bg-background" /> Ahead on path</span>
+              </div>
             </div>
           </div>
+            {view === "map" ? (
+              <SpatialMap phases={mapPhases} />
+            ) : (
             <ol className={`phase-sequence ${flat ? "phase-flat" : ""}`} aria-label="Ordered curriculum phases">
               {filteredPhases.map((phase) => {
                 const { started, completed } = phaseCounts.get(phase.slug) ?? { started: 0, completed: 0 };
@@ -246,7 +269,7 @@ export function CurriculumExplorerClient({
                     </article></li>
                 );
               })}
-            </ol></div>
+            </ol>)}</div>
         )}
       </section>
 
