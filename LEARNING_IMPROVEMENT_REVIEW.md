@@ -633,3 +633,7 @@ Baseline + after screenshots (`reports/ui-review/`, 1440/768/390 dark + light va
 ### Complete-site redesign wave 3
 
 Observatory motion tokens + instrument utilities (globals.css); procedural project art; eyebrow headers across all feature families; spatial-map/figure axe fixes. 33 affected e2e + 12 evidence captures clean.
+
+## Round-7 evidence correction
+
+Owner review of round-6 evidence identified harness defects: fixtures were populated in a disposable browser context (IndexedDB does not survive context close), so "populated" captures showed empty states. Round-7 harness populates through real product flows inside the single shared capture context and asserts populated UI before any capture. The corrected evidence surfaced genuine defects invisible in empty-state captures — a critical tablist aria violation and populated hydration CLS — which were fixed or documented. Lesson: evidence harnesses must validate their own preconditions; unpopulated or unauthenticated captures must fail hard, never produce plausible-looking output.
