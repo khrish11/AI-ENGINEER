@@ -552,3 +552,26 @@ Vercel deployment `dpl_HUcqPPDthTiC3ExQbzadBuCgniQo` (`54be2fa`, Ready). The aut
 ### Production boundary
 
 No merge, production deploy/promotion, production credential change, learner-data deletion, destructive operation, or Git-history rewrite occurred. Production promotion still requires explicit owner authorization. Rollback baseline: `71462a2e8f316573f0e7674002b7923c983ca208`.
+
+
+## Production release — 2026-12-15
+
+Owner authorized production release at the verified final head `8c258ca94c5613a94bbe3b67f667c43fba839f6f`. PR #15 merged into `main` as merge commit `bafc0c72c3d84c07f5562553a4a7aa54b7913d1e` (MERGED 2026-12-15T10:18:07Z) with all six required checks green and zero unresolved review threads.
+
+### Pre-merge production database compatibility
+
+Verified before merging: no migration files changed (only a lint cleanup in `src/db/migrate.ts`), all persistence changes use the existing JSONB `metadata` column and transactional application logic, and no destructive or required migration exists. Production learner data untouched.
+
+### Production deployment
+
+Vercel auto-deployed `main` to Production: deployment `https://ai-engineer-99seiof3n-girishs-projects-b67cdbb2.vercel.app` (READY, build 1m18s, production branch `main`, commit `bafc0c72c3d84c07f5562553a4a7aa54b7913d1e`). Production URL: `https://ai-engineer-os-inky.vercel.app`.
+
+### Post-deployment smoke verification
+
+- `GET /` → 200 via `/settings?callbackUrl=%2F` (unauthenticated users land on the auth wall; `<title>AI Engineer OS` confirmed).
+- `GET /dashboard`, `GET /curriculum`, `GET /projects` → 200 through the auth wall.
+- `GET /api/auth/status` → 200 `{"configured":true,"providers":["google"],"authenticated":false}` — production Google OAuth configuration live.
+- `GET /api/sync/v1` unauthenticated → 401 — server-side session enforcement verified.
+- Runtime logs: 0 records, no errors in the post-deploy window.
+
+No learner data was mutated, no IndexedDB reset, no staging-to-production copying, and no destructive operation performed. Rollback baseline remains `71462a2e8f316573f0e7674002b7923c983ca208` (previous production deployment `ai-engineer-aawolnkfv`, 3d old) via Vercel rollback or reviewed git revert.
