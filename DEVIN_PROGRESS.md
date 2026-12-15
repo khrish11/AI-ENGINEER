@@ -552,3 +552,14 @@ Vercel deployment `dpl_HUcqPPDthTiC3ExQbzadBuCgniQo` (`54be2fa`, Ready). The aut
 ### Production boundary
 
 No merge, production deploy/promotion, production credential change, learner-data deletion, destructive operation, or Git-history rewrite occurred. Production promotion still requires explicit owner authorization. Rollback baseline: `71462a2e8f316573f0e7674002b7923c983ca208`.
+
+
+## Frontend UX improvements — PR #17 — 2026-12-15
+
+Branch `codex/frontend-ux-improvements`, PR https://github.com/khrish11/AI-ENGINEER/pull/17, implementation commit `82cfb2c`. Frontend-only changes from the `ai-engineer-os-frontend-review` handoff brief; no backend, schema, auth, sync, data-model or canonical-identifier changes.
+
+Implemented (presentation-only): independent landing headline/copy; compacted dashboard continue-learning hero; consolidated curriculum explorer controls into one toolbar with Jump to My Phase prominent; truthful roadmap timeline filters ("Past weeks" label, Upcoming includes in-progress week, filters reachable on empty results) plus Jump to current week and de-duplicated status pills; persisted sidebar collapse preference; replaced stale hardcoded 541 analytics hint with derived canonical/occurrence counts.
+
+Verification: baseline + after screenshots (1440/768/390, dark; dashboard+curriculum light 1440) in `reports/ui-review/` — zero axe violations, zero page overflow; typecheck, lint, 63/515 Vitest, production build, and 25 affected chromium e2e all pass; analytics spec updated to assert the corrected label. Hosted checks green: validate 2m17s, e2e 3m52s, Devin Review, Vercel, Preview Comments. Isolated Preview READY: https://ai-engineer-os-git-codex-front-4a1c85-girishs-projects-b67cdbb2.vercel.app
+
+Verdict: READY FOR OWNER UI REVIEW — not merged, not promoted to production.
