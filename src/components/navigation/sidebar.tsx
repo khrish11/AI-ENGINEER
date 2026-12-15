@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -14,6 +14,17 @@ export function Sidebar({ onSearchClick }: SidebarProps) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const collapseLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("sidebar-collapsed") === "true") setCollapsed(true);
+    } catch { /* Presentation preference only. */ }
+  }, []);
+  useEffect(() => {
+    try {
+      localStorage.setItem("sidebar-collapsed", String(collapsed));
+    } catch { /* Presentation preference only. */ }
+  }, [collapsed]);
 
   return (
     <aside aria-label="Sidebar navigation" className={cn(

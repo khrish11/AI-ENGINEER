@@ -50,7 +50,7 @@
   align-items: center;
   position: relative;
 }
-.roadmapCopy { position: relative; width: 62%; max-width: 47rem; flex-shrink: 0; padding: clamp(1.6rem, 4vw, 3rem); }
+.roadmapCopy { position: relative; width: 62%; max-width: 47rem; flex-shrink: 0; padding: clamp(1.25rem, 3vw, 2rem); }
 .eyebrow {
   display: flex;
   flex-wrap: wrap;
@@ -62,7 +62,7 @@
 }
 .eyebrow span { padding-left: .65rem; border-left: 1px solid rgb(var(--border)); color: rgb(var(--muted-foreground)); }
 .roadmapCopy h2 {
-  font-size: clamp(1.9rem, 3.5vw, 3.2rem);
+  font-size: clamp(1.55rem, 2.8vw, 2.4rem);
   line-height: 1.05;
   font-weight: 580;
   letter-spacing: -.055em;

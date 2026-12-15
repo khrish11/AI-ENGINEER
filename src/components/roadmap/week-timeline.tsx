@@ -78,16 +78,6 @@ function WeekRow({
               <span className="text-sm font-semibold text-foreground">
                 {formatLongDate(week.startDate)} – {formatLongDate(week.endDate)}
               </span>
-              {isBuffer && (
-                <Badge variant="warning" className="text-[10px]">
-                  Buffer
-                </Badge>
-              )}
-              {isCurrent && (
-                <Badge variant="default" className="text-[10px]">
-                  Current
-                </Badge>
-              )}
               <Badge variant="outline" className="text-[10px]">
                 {statusText}
               </Badge>
@@ -170,21 +160,20 @@ export function WeekTimeline({
     if (filter === "all") return true;
     if (filter === "buffers") return week.kind === "buffer";
     if (filter === "completed") return week.endDate < today && week.kind === "study";
-    return week.startDate >= today;
+    return week.endDate >= today;
   });
-
-  if (filtered.length === 0) {
-    return <p className="text-sm text-muted-foreground">No weeks match this filter.</p>;
-  }
+  const currentWeek = plan.weeks.find(
+    (week) => week.startDate <= today && today <= week.endDate
+  );
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Timeline filter">
+      <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Timeline filter">
         {(
           [
             ["all", "All weeks"],
             ["upcoming", "Upcoming"],
-            ["completed", "Completed"],
+            ["completed", "Past weeks"],
             ["buffers", "Buffers"],
           ] as const
         ).map(([value, label]) => (
@@ -203,11 +192,30 @@ export function WeekTimeline({
             {label}
           </button>
         ))}
+        {currentWeek && (
+          <button
+            type="button"
+            onClick={() => {
+              setFilter("all");
+              setTimeout(() => {
+                document
+                  .getElementById(`week-${currentWeek.index}`)
+                  ?.scrollIntoView({ behavior: "smooth", block: "center" });
+              }, 50);
+            }}
+            className="ml-auto rounded-md border border-accent-cyan/30 bg-accent-cyan/15 px-2.5 py-1.5 text-xs font-medium text-accent-cyan transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan"
+          >
+            Jump to current week
+          </button>
+        )}
       </div>
 
+      {filtered.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No weeks match this filter.</p>
+      ) : (
       <div className="space-y-2">
         {filtered.map((week) => (
-          <div key={week.index}>
+          <div key={week.index} id={`week-${week.index}`}>
             <WeekRow
               week={week}
               completion={completion}
@@ -228,6 +236,7 @@ export function WeekTimeline({
           </div>
         ))}
       </div>
+      )}
     </div>
   );
 }

@@ -172,7 +172,7 @@ export function AnalyticsPageClient() {
             <MetricCard
               label="Lessons completed"
               value={overview.lessonsCompleted.toString()}
-              hint={`${curriculum.canonicalTotal} canonical lesson identities (541 in the curriculum)`}
+              hint={`${curriculum.canonicalTotal} canonical lessons · ${curriculum.byPhase.reduce((sum, phase) => sum + phase.occurrences, 0)} scheduled occurrences`}
             />
             <MetricCard
               label="Lessons mastered"
