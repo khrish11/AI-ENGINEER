@@ -511,3 +511,61 @@ Vercel deployment `dpl_2gVopF5z5Ub5EfuYYVjAWXzhF6GY` for commit `4344e0da02c2dad
 ### Production compatibility, release, and rollback
 
 The changes are backward-compatible with the production schema: lesson metadata uses the existing JSONB column, roadmap protection is transactional application logic, and account ownership fields are protocol validation inputs. No production learner-data deletion or destructive migration is required. Release procedure: owner reviews PR #15, merges the final head, allows the normal production deployment, then verifies health, authentication, dashboard, curriculum, sync, and portfolio smoke checks. Rollback procedure: use Vercel rollback to the production baseline deployment/commit `71462a2e8f316573f0e7674002b7923c983ca208` or a reviewed git revert; do not delete learner data. Production promotion remains unauthorized until the owner explicitly approves it.
+
+### Final verification evidence
+
+- Full Vitest regression: **63 files / 512 tests passed**.
+- PostgreSQL synchronization integration coverage included overlapping lesson metadata, stale roadmap revision, and account-mismatch regressions.
+- Typecheck: pass. Lint: pass. Validators: resources, roadmap, projects, assessments, and MCP all pass.
+- Production build: pass using the Next.js 16 `proxy` convention.
+- Focused portfolio Playwright: **4/4 passed**, including publish/unpublish eventual 404.
+- Hosted checks on `4344e0da02c2dadafd220d54a3636b7da67a81cd`: `validate`, `e2e`, `audit`, `Devin Review`, `Vercel`, and `Vercel Preview Comments` all pass.
+- Production dependency audit: zero vulnerabilities. Development audit retains four moderate esbuild advisories through drizzle-kit; the advertised forced fix is a breaking downgrade and was not applied.
+- Credential scan hits were reviewed as localhost test passwords, documented placeholders, or synthetic curriculum examples; no real credential was identified.
+
+### Repository independence
+
+The application no longer depends on a live external curriculum repository. The distributable source of truth is `curriculum/pinned-snapshot.tar.xz` (SHA-256 `15bcdf7d3b8df6a0d33ec9256c5c8b6aff166b5fba2a9224fef47df3fdf0d535`), automatically extracted to the ignored local `curriculum/pinned/phases` cache. Active promotional references, owner-profile links, upstream branding, and personal examples were removed. The final scan found only legally required provenance/attribution in `THIRD_PARTY_NOTICES.md`, pinned-curriculum notices, curriculum importer/service metadata, API documentation, and this report. Those references are retained because the adapted curriculum is MIT licensed and attribution/copyright must be preserved. No Git history or fork metadata was rewritten.
+
+### Isolated Preview acceptance
+
+Vercel deployment `dpl_2gVopF5z5Ub5EfuYYVjAWXzhF6GY` for commit `4344e0da02c2dadafd220d54a3636b7da67a81cd` is READY on the isolated Preview project. Health endpoints passed. Authenticated disposable-account acceptance passed in the isolated browser context: the designated disposable acceptance account, dashboard loaded, sync status `Synced`, 81 roadmap weeks restored, one completed Dev Environment lesson, the acceptance note present locally and on the server, zero queue rows/pending mutations, and Continue Learning correctly targeted `/curriculum/00-setup-and-tooling/02-git-and-collaboration?tab=read`. Evidence: `reports/ui-review/staging-final-fresh-context-evidence.json`.
+
+### Production compatibility, release, and rollback
+
+The changes are backward-compatible with the production schema: lesson metadata uses the existing JSONB column, roadmap protection is transactional application logic, and account ownership fields are protocol validation inputs. No production learner-data deletion or destructive migration is required. Release procedure: owner reviews PR #15, merges the final head, allows the normal production deployment, then verifies health, authentication, dashboard, curriculum, sync, and portfolio smoke checks. Rollback procedure: use Vercel rollback to the production baseline deployment/commit `71462a2e8f316573f0e7674002b7923c983ca208` or a reviewed git revert; do not delete learner data. Production promotion remains unauthorized until the owner explicitly approves it.
+
+
+## Final candidate and hosted-E2E resolution — 2026-12-15
+
+Final head: `54be2fa7837722cf7ac063dfd2d5db96540526b1` on `codex/learning-continuity` (PR #15).
+
+### Additional fixes after the documentation checkpoint
+
+- `1e1fe5dca6a4cdf79b9fee94ba0a6d80586d9dc1`: fixed three Devin Review findings on restored mutations — roadmap revision loss after restore, oversized restored sync queue, and deleted bookmarks restored as updates. Threads replied to and resolved.
+- `9dc1fb1bec62d73b016848ec7844317d1d6dba7a`: redacted the disposable acceptance identity from documentation (Devin Review security threads resolved).
+- `54be2fa7837722cf7ac063dfd2d5db96540526b1`: fixed the last two hosted E2E failures.
+  - Pending sync mutation after note save: `useNotes.save()` now cancels the 800ms debounced autosave timer, and `notes.upsert()` is idempotent — identical content/metadata returns the existing record without bumping revisions or re-enqueueing a mutation. Previously the autosave fired a second identical upsert during the manual upload, bumping `mutationId` mid-flight and leaving one pending row after acknowledgement.
+  - Light-theme axe contrast: `ThemeProvider` wraps the dark/light class toggle with a `theme-switching` class on `<html>` plus a forced reflow; `globals.css` disables all transitions during the flip so axe never scans intermediate blended colors.
+  - Regression test added: autosave/manual-save race does not requeue an unchanged note.
+
+### Verification on the final head
+
+- Typecheck, lint: pass. All validators pass (resources 152 links, roadmap 542 occurrences / 20 phases / 7 tracks / 83 skills, projects 24, assessments, MCP 14 tools).
+- Full Vitest regression: 63 files / 515 tests pass.
+- Production build: pass.
+- Full Playwright suite: 194/197 pass; one WebKit timing flake (`projects.spec.ts` reload assertion under suite load — passes in isolation, 9.4s), 2 environment-gated skips. Hosted `e2e` (chromium): pass, 3m21s.
+- Hosted checks on `54be2fa`: `validate` 3m4s, `e2e` 3m21s, `audit` 27s, `Devin Review` pass, `Vercel` pass, `Vercel Preview Comments` pass.
+- Unresolved review threads: **0**.
+
+### Curriculum archive integrity
+
+`curriculum/pinned-snapshot.tar.xz` (SHA-256 `15bcdf7d3b8df6a0d33ec9256c5c8b6aff166b5fba2a9224fef47df3fdf0d535`) extracts to 3,555 files / 28MB. Direct scan of extracted contents found zero matches for the upstream repository name, owner username, owner name, domain, profile URL, or social handles. Required legal attribution is preserved exclusively in `THIRD_PARTY_NOTICES.md` (full MIT text) and `curriculum/pinned/NOTICE.md` (pinned upstream rev `c81651a83aff5f7bf307ffe4392f0d97f3b27ad6`).
+
+### Isolated Preview re-acceptance on the final head
+
+Vercel deployment `dpl_HUcqPPDthTiC3ExQbzadBuCgniQo` (`54be2fa`, Ready). The authenticated disposable-account session on the isolated Preview passed re-verification: cloud state restored without reload (81 roadmap weeks, acceptance note, one completed lesson, zero pending mutations, `lastSuccessfulSync` set), server independently confirms the same state, and Continue Learning targets `/curriculum/00-setup-and-tooling/02-git-and-collaboration?tab=read`. Evidence: `reports/ui-review/staging-reverify-54be2fa-evidence.json` and `staging-reverify-54be2fa-dashboard.png`.
+
+### Production boundary
+
+No merge, production deploy/promotion, production credential change, learner-data deletion, destructive operation, or Git-history rewrite occurred. Production promotion still requires explicit owner authorization. Rollback baseline: `71462a2e8f316573f0e7674002b7923c983ca208`.
