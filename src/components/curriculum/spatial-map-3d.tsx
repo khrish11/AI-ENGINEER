@@ -160,7 +160,7 @@ export default function SpatialMap3D({
       const hit = pickAt(e.clientX, e.clientY);
       renderer.domElement.style.cursor = hit ? "pointer" : "grab";
       // Only node meshes get the hover lift — sprites must not rescale.
-      const mesh = hit && nodes.includes(hit.object as THREE.Mesh) ? (hit.object as THREE.Mesh) : null;
+      const mesh = hit && nodes.includes(hit.object as (typeof nodes)[number]) ? (hit.object as THREE.Mesh) : null;
       if (mesh === hovered) return;
       if (hovered) {
         hovered.scale.setScalar(1);
