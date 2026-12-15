@@ -12,6 +12,7 @@ export function LossLandscapeView({ kind }: { kind: SurfaceKind }) {
   const [failed, setFailed] = useState(false);
   const unavailable = useCallback(() => setFailed(true), []);
   useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
     const preference = window.matchMedia("(min-width: 900px) and (prefers-reduced-motion: no-preference)");
     const update = () => setEnabled(preference.matches);
     update(); preference.addEventListener("change", update);

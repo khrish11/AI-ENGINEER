@@ -171,7 +171,7 @@ export function AnalyticsPageClient() {
         <TabsContent value="overview" className="mt-6 space-y-6">
           <div className="obs-instrument">
             <div className="obs-inst-head">
-              <span className="obs-eyebrow">Primary metrics</span>
+              <h2 className="obs-eyebrow">Primary metrics</h2>
               <span className="font-mono text-[10px] text-muted-foreground">DERIVED FROM REAL RECORDS</span>
             </div>
             <div className="obs-ruler mx-3.5" aria-hidden="true" />
@@ -237,7 +237,7 @@ export function AnalyticsPageClient() {
             <CompletionVelocity lessons={bundle?.sources.lessons ?? []} periodStart={new Date(periodStart)} />
             <div className="obs-instrument">
               <div className="obs-inst-head">
-                <span className="text-base font-semibold">Daily study time</span>
+                <h3 className="text-base font-semibold">Daily study time</h3>
                 <span className="obs-eyebrow">Sessions</span>
               </div>
               <div className="obs-ruler mx-3.5" aria-hidden="true" />

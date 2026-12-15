@@ -21,6 +21,7 @@ export function SpatialMap({ phases }: { phases: SpatialPhase[] }) {
   const [use3d, setUse3d] = React.useState(false);
   const [glFailed, setGlFailed] = React.useState(false);
   React.useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
     const q = window.matchMedia("(min-width: 900px) and (prefers-reduced-motion: no-preference)");
     const update = () => setUse3d(q.matches);
     update();

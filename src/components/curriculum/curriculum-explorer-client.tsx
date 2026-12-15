@@ -44,6 +44,7 @@ export function CurriculumExplorerClient({
   // disclosure so the tier pills and count stay reachable without scrolling.
   const [compactTools, setCompactTools] = React.useState(false);
   React.useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
     const q = window.matchMedia("(max-width: 639px)");
     const update = () => setCompactTools(q.matches);
     update();

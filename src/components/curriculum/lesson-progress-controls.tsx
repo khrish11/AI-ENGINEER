@@ -252,6 +252,7 @@ export function LessonProgressDisclosure({
   React.useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    if (typeof window.matchMedia !== "function") return;
     const q = window.matchMedia("(min-width: 1280px)");
     const sync = () => { el.open = q.matches; };
     sync();
