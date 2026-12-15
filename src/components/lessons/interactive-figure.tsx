@@ -4,16 +4,7 @@ import * as React from "react";
 
 // Deterministic, locally-computed supplemental figures. Pure math only —
 // no model inference, no curriculum or completion changes.
-export type FigureKind = "gradient-descent" | "matrix-transform" | "attention" | "embeddings";
-
-export function figureKindForLesson(lessonSlug: string): FigureKind | null {
-  const s = lessonSlug.toLowerCase();
-  if (s.includes("gradient") || s.includes("descent") || s.includes("optimiz")) return "gradient-descent";
-  if (s.includes("matrix") || s.includes("linear-algebra") || s.includes("transform")) return "matrix-transform";
-  if (s.includes("attention") || s.includes("transformer")) return "attention";
-  if (s.includes("embedding") || s.includes("vector") || s.includes("rag") || s.includes("retriev")) return "embeddings";
-  return null;
-}
+import type { FigureKind } from "./figure-kind";
 
 const W = 560, H = 240, PAD = 30;
 
@@ -40,12 +31,12 @@ function GradientDescentFigure() {
     <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_13rem]">
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto rounded-lg border border-border bg-surface/60" role="img"
         aria-label={`Quadratic loss L(w) = w squared with ${steps} gradient descent steps at learning rate ${lr}. Final weight ${finalW.toFixed(2)}.`}>
-        {curve.length > 1 && <polyline points={polyline(curve)} fill="none" stroke="var(--accent-cyan, #52b9b4)" strokeWidth={2} />}
-        {iterates.length > 1 && <polyline points={polyline(iterates)} fill="none" stroke="var(--action, #f4bd62)" strokeWidth={2} strokeDasharray="4 3" />}
+        {curve.length > 1 && <polyline points={polyline(curve)} fill="none" stroke="rgb(var(--accent-cyan))" strokeWidth={2} />}
+        {iterates.length > 1 && <polyline points={polyline(iterates)} fill="none" stroke="rgb(var(--action))" strokeWidth={2} strokeDasharray="4 3" />}
         {iterates.map((p, i) => (
           <circle key={i} cx={p[0]} cy={p[1]} r={i === iterates.length - 1 ? 6 : 3.5}
-            fill={i === iterates.length - 1 ? "var(--action, #f4bd62)" : "var(--surface, #211f19)"}
-            stroke="var(--action, #f4bd62)" strokeWidth={1.5} />
+            fill={i === iterates.length - 1 ? "rgb(var(--action))" : "rgb(var(--surface))"}
+            stroke="rgb(var(--action))" strokeWidth={1.5} />
         ))}
       </svg>
       <div className="space-y-3 text-xs">
@@ -54,7 +45,7 @@ function GradientDescentFigure() {
           <label key={label} className="block space-y-1 text-muted-foreground">
             <span className="flex justify-between"><span>{label}</span><output className="font-mono text-foreground">{val}</output></span>
             <input type="range" min={min} max={max} step={step} value={val} onChange={(e) => set(Number(e.target.value))}
-              aria-label={label} className="w-full accent-[var(--action)]" />
+              aria-label={label} className="w-full accent-[rgb(var(--action))]" />
           </label>
         ))}
         <button type="button" onClick={reset} className="min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm font-medium text-foreground hover:border-accent-cyan">Reset parameters</button>
@@ -84,17 +75,17 @@ function MatrixTransformFigure() {
         {axes.map((l, i) => <line key={i} x1={l[0][0]} y1={l[0][1]} x2={l[1][0]} y2={l[1][1]} stroke="rgb(var(--depth) / .4)" strokeWidth={0.7} />)}
         {[[0, 0, 1, 0], [0, 0, 0, 1]].map(([x1, y1, x2, y2], i) => {
           const a = pt([x1, y1]), b = pt([x2, y2]);
-          return <line key={i} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="var(--muted-foreground,#beb6a6)" strokeWidth={1.2} />;
+          return <line key={i} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="rgb(var(--muted-foreground))" strokeWidth={1.2} />;
         })}
-        <polygon points={polyline(square)} fill="rgb(var(--depth) / .25)" stroke="var(--accent-cyan, #52b9b4)" strokeWidth={2} />
-        <circle cx={square[1][0]} cy={square[1][1]} r={5} fill="var(--action, #f4bd62)" />
+        <polygon points={polyline(square)} fill="rgb(var(--depth) / .25)" stroke="rgb(var(--accent-cyan))" strokeWidth={2} />
+        <circle cx={square[1][0]} cy={square[1][1]} r={5} fill="rgb(var(--action))" />
       </svg>
       <div className="space-y-3 text-xs">
         <p className="font-mono text-foreground">R(θ) = [[cosθ, −sinθ], [sinθ, cosθ]]</p>
         <label className="block space-y-1 text-muted-foreground">
           <span className="flex justify-between"><span>Rotation θ</span><output className="font-mono text-foreground">{angle}°</output></span>
           <input type="range" min={0} max={360} step={5} value={angle} onChange={(e) => setAngle(Number(e.target.value))}
-            aria-label="Rotation angle" className="w-full accent-[var(--action)]" />
+            aria-label="Rotation angle" className="w-full accent-[rgb(var(--action))]" />
         </label>
         <button type="button" onClick={() => setAngle(35)} className="min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm font-medium text-foreground hover:border-accent-cyan">Reset parameters</button>
         <p className="text-muted-foreground" aria-live="polite">Basis vectors rotate rigidly — lengths and angles are preserved (orthogonal matrix).</p>
@@ -120,11 +111,11 @@ function AttentionFigure() {
           <g key={j}>
             <rect x={PAD + j * cellW} y={H - PAD - weights[j] * (H - 2 * PAD - 30)} width={cellW - 8}
               height={weights[j] * (H - 2 * PAD - 30)} rx={4}
-              fill={j === focus ? "var(--action, #f4bd62)" : "var(--accent-cyan, #52b9b4)"} opacity={j === focus ? 1 : 0.55} />
+              fill={j === focus ? "rgb(var(--action))" : "rgb(var(--accent-cyan))"} opacity={j === focus ? 1 : 0.55} />
             <text x={PAD + j * cellW + (cellW - 8) / 2} y={H - PAD + 16} textAnchor="middle" fontSize={12}
-              fill="var(--foreground, #f6f1e7)">{t}</text>
+              fill="rgb(var(--foreground))">{t}</text>
             <text x={PAD + j * cellW + (cellW - 8) / 2} y={H - PAD - weights[j] * (H - 2 * PAD - 30) - 6}
-              textAnchor="middle" fontSize={10} fontFamily="ui-monospace,monospace" fill="var(--muted-foreground,#beb6a6)">{weights[j].toFixed(2)}</text>
+              textAnchor="middle" fontSize={10} fontFamily="ui-monospace,monospace" fill="rgb(var(--muted-foreground))">{weights[j].toFixed(2)}</text>
           </g>
         ))}
       </svg>
@@ -143,9 +134,9 @@ function AttentionFigure() {
 
 function EmbeddingsFigure() {
   const clusters = [
-    { label: "optimizers", pts: [[70, 60], [95, 82], [62, 95], [110, 60], [88, 45]], c: "var(--accent-cyan,#52b9b4)" },
-    { label: "attention", pts: [[300, 90], [330, 70], [315, 120], [350, 95]], c: "var(--action,#f4bd62)" },
-    { label: "serving", pts: [[180, 190], [215, 170], [200, 210], [165, 170]], c: "var(--muted-foreground,#beb6a6)" },
+    { label: "optimizers", pts: [[70, 60], [95, 82], [62, 95], [110, 60], [88, 45]], c: "rgb(var(--accent-cyan))" },
+    { label: "attention", pts: [[300, 90], [330, 70], [315, 120], [350, 95]], c: "rgb(var(--action))" },
+    { label: "serving", pts: [[180, 190], [215, 170], [200, 210], [165, 170]], c: "rgb(var(--muted-foreground))" },
   ] as const;
   const q = [292, 150];
   const nearest = clusters[1].pts.reduce((a, b) => (Math.hypot(b[0] - q[0], b[1] - q[1]) < Math.hypot(a[0] - q[0], a[1] - q[1]) ? b : a));
@@ -156,11 +147,11 @@ function EmbeddingsFigure() {
         {clusters.map((cl) => cl.pts.map((p, i) => (
           <circle key={`${cl.label}${i}`} cx={p[0]} cy={p[1]} r={7} fill={cl.c} opacity={0.8} />
         )))}
-        <line x1={q[0]} y1={q[1]} x2={nearest[0]} y2={nearest[1]} stroke="var(--action,#f4bd62)" strokeWidth={1.6} strokeDasharray="4 3" />
-        <circle cx={q[0]} cy={q[1]} r={9} fill="none" stroke="var(--action,#f4bd62)" strokeWidth={2.5} />
-        <text x={q[0] + 14} y={q[1] - 8} fontSize={11} fontFamily="ui-monospace,monospace" fill="var(--foreground,#f6f1e7)">query</text>
+        <line x1={q[0]} y1={q[1]} x2={nearest[0]} y2={nearest[1]} stroke="rgb(var(--action))" strokeWidth={1.6} strokeDasharray="4 3" />
+        <circle cx={q[0]} cy={q[1]} r={9} fill="none" stroke="rgb(var(--action))" strokeWidth={2.5} />
+        <text x={q[0] + 14} y={q[1] - 8} fontSize={11} fontFamily="ui-monospace,monospace" fill="rgb(var(--foreground))">query</text>
         {clusters.map((cl) => (
-          <text key={cl.label} x={cl.pts[0][0]} y={cl.pts[0][1] - 16} fontSize={11} fill="var(--muted-foreground,#beb6a6)">{cl.label}</text>
+          <text key={cl.label} x={cl.pts[0][0]} y={cl.pts[0][1] - 16} fontSize={11} fill="rgb(var(--muted-foreground))">{cl.label}</text>
         ))}
       </svg>
       <p className="text-xs text-muted-foreground">Nearest-neighbour retrieval: the query (amber ring) resolves to the attention cluster — an illustration of embedding geometry.</p>

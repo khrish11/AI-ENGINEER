@@ -19,7 +19,8 @@ import { LessonProjectsPanel } from "@/components/curriculum/lesson-projects-pan
 import { getLessonDetails, getPhaseDetails } from "@/lib/curriculum/service";
 import { getResourcesForLesson } from "@/lib/resources/service";
 import { getProjectsForPhase } from "@/lib/projects/catalog";
-import { InteractiveFigure, figureKindForLesson } from "@/components/lessons/interactive-figure";
+import { InteractiveFigure } from "@/components/lessons/interactive-figure";
+import { figureKindForLesson } from "@/components/lessons/figure-kind";
 import {
   BookOpen,
   Clock,

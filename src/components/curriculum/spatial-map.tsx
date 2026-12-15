@@ -26,8 +26,8 @@ export function SpatialMap({ phases }: { phases: SpatialPhase[] }) {
   const edges = nodes.slice(1).map((n, i) => [nodes[i], n]);
   const sel = selected !== null ? nodes[selected] : null;
   const stroke = "rgb(var(--depth) / .55)";
-  const mesh = "var(--accent-cyan, #52b9b4)";
-  const action = "var(--action, #f4bd62)";
+  const mesh = "rgb(var(--accent-cyan))";
+  const action = "rgb(var(--action))";
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="rounded-lg border border-border bg-surface/50 p-3 overflow-x-auto" role="img"
@@ -44,7 +44,7 @@ export function SpatialMap({ phases }: { phases: SpatialPhase[] }) {
           {nodes.map(({ phase, x, y, i }) => {
             const st = phase.status;
             const isSel = selected === i;
-            const fill = st === "completed" ? mesh : st === "current" ? action : "var(--surface, #211f19)";
+            const fill = st === "completed" ? mesh : st === "current" ? action : "rgb(var(--surface))";
             return (
               <g key={phase.slug}>
                 <line x1={x} y1={y} x2={x} y2={y + 26} stroke={stroke} strokeWidth={0.8} />
@@ -52,7 +52,7 @@ export function SpatialMap({ phases }: { phases: SpatialPhase[] }) {
                   fill={fill} stroke={isSel || st === "current" ? action : st === "completed" ? mesh : stroke}
                   strokeWidth={isSel ? 3 : 1.5} opacity={st === "upcoming" ? 0.55 : 1} />
                 <text x={x} y={y - 22} textAnchor="middle" fontSize={11} fontFamily="ui-monospace,monospace"
-                  fill="var(--muted-foreground, #beb6a6)">{String(phase.number).padStart(2, "0")}</text>
+                  fill="rgb(var(--muted-foreground))">{String(phase.number).padStart(2, "0")}</text>
               </g>
             );
           })}

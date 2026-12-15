@@ -94,14 +94,14 @@ export function CurriculumExplorerClient({
     setJumpRequested(false);
   }, [jumpRequested, currentPhase]);
   const [view, setView] = React.useState<"list" | "map">("list");
-  const mapPhases = React.useMemo(() => initialPhases.map((phase) => {
+  const mapPhases = React.useMemo(() => filteredPhases.map((phase) => {
     const counts = phaseCounts.get(phase.slug) ?? { started: 0, completed: 0 };
     const status: "completed" | "current" | "started" | "upcoming" =
       counts.completed >= phase.lessonCount && phase.lessonCount > 0 ? "completed"
       : phase.slug === currentPhase ? "current"
       : counts.started > 0 ? "started" : "upcoming";
     return { slug: phase.slug, number: phase.number, title: phase.title, lessonCount: phase.lessonCount, status };
-  }), [initialPhases, phaseCounts, currentPhase]);
+  }), [filteredPhases, phaseCounts, currentPhase]);
   const hasFilter = Boolean(searchQuery || selectedTier !== "all");
   function resetFilters() {
     setSearchQuery("");
@@ -166,6 +166,7 @@ export function CurriculumExplorerClient({
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Phase navigation">
             <button type="button" disabled={!currentPhase} onClick={() => {
               resetFilters();
+              setView("list");
               setCollapsed(values => values.filter(slug => slug !== currentPhase));
               setJumpRequested(true);
             }} className="min-h-11 rounded border border-accent-cyan/40 bg-accent-cyan/10 px-3 text-sm font-medium text-accent-cyan disabled:opacity-50">Jump to My Phase</button>
