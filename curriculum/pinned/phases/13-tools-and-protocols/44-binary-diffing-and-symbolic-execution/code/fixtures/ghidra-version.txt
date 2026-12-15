@@ -1,2 +1,0 @@
-Picked up JAVA_TOOL_OPTIONS: -Djava.io.tmpdir=/tmp/ledger-version-tracking/tmp -Dapplication.settingsdir=/tmp/ledger-version-tracking/settings -Dapplication.cachedir=/tmp/ledger-version-tracking/cache
-Ghidra 12.1.4

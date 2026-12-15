@@ -480,3 +480,8 @@ The consolidated uncommitted candidate has now completed the main local verifica
 - Credential scan: automated pattern hits manually reviewed as false positives or pre-existing local/test placeholders; no real production credential or private key found.
 
 Remaining before release verdict: complete Playwright suite, clean change inventory, commit/push, hosted checks, review-thread replies/resolution, isolated Preview redeployment/authenticated acceptance, and final documentation update with exact final SHA.
+
+
+## 2026-12-15 — compressed curriculum snapshot correction
+
+Devin Review skipped the first independence commit because the raw 3,555-file curriculum snapshot exceeded its diff-size limit. To preserve repository independence without an unreviewable PR, the candidate is being corrected to commit `curriculum/pinned-snapshot.tar.xz` (SHA-256 `15bcdf7d3b8df6a0d33ec9256c5c8b6aff166b5fba2a9224fef47df3fdf0d535`) instead of the raw extracted tree. `src/scripts/ensure-curriculum-snapshot.ts` extracts the archive automatically for importer/resource validation; `curriculum/pinned/phases/` is now an ignored local cache. A clean extraction followed by `resources:validate` passed. This is a packaging correction only; canonical curriculum content and attribution are unchanged.

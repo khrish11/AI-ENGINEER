@@ -6,7 +6,7 @@
 ### 1. Foundation & Attribution
 
 AI Engineer OS distributes its curriculum as follows:
-- **Curriculum Distribution**: repository-owned pinned snapshot in `curriculum/pinned`
+- **Curriculum Distribution**: repository-owned compressed pinned snapshot in `curriculum/pinned-snapshot.tar.xz`, extracted to `curriculum/pinned` for local use
 - **License and Attribution**: see `THIRD_PARTY_NOTICES.md`
 - **Pinned Commit Revision**: `c81651a83aff5f7bf307ffe4392f0d97f3b27ad6`
 
@@ -21,7 +21,7 @@ Every lesson rendered within AI Engineer OS prominently displays:
 
 ### 2. Repository-Owned Curriculum Ingestion Strategy
 
-AI Engineer OS uses one deterministic source of truth: the pinned snapshot in `curriculum/pinned`. Builds, CI, validators, and deployments do not contact or check out a live external curriculum repository.
+AI Engineer OS uses one deterministic source of truth: the compressed pinned snapshot in `curriculum/pinned-snapshot.tar.xz`, extracted automatically to `curriculum/pinned` when needed. Builds, CI, validators, and deployments do not contact or check out a live external curriculum repository.
 
 ```
 Primary Source of Truth: curriculum/pinned (revision c81651a)

@@ -91,3 +91,6 @@ reports/
 # Ad-hoc scripts and dumps
 scripts/tmp-*
 *.dump
+
+# Extracted pinned curriculum cache (the compressed snapshot is committed)
+curriculum/pinned/phases/

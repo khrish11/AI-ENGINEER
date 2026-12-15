@@ -466,8 +466,8 @@ Initial inventory found active references in README/documentation, curriculum ch
 
 Implemented independence changes:
 
-- Added `curriculum/pinned/`, a repository-owned pinned curriculum snapshot containing 20 phases and 542 lesson directories.
-- Removed live external repository checkouts from CI; validation and E2E now use `./curriculum/pinned`.
+- Added `curriculum/pinned-snapshot.tar.xz`, a repository-owned compressed pinned curriculum snapshot containing 20 phases and 542 lesson directories, plus automatic extraction into the ignored local `curriculum/pinned/phases` cache.
+- Removed live external repository checkouts from CI; validation and E2E now extract and use `./curriculum/pinned`.
 - Changed importer defaults and `.env.example` to the pinned local snapshot. The remaining upstream URL in importer/database metadata is factual immutable provenance, not a runtime dependency.
 - Removed active user-facing upstream repository/profile promotional links from the entrance footer, curriculum footers, API attribution objects, README, and documentation.
 - Replaced owner-specific examples inside vendored lessons with neutral learner examples and removed a personal machine path from a binary-analysis fixture.
@@ -478,4 +478,4 @@ Required legal attribution retained: `THIRD_PARTY_NOTICES.md` contains the upstr
 
 Final active-project scan results: remaining exact owner/upstream references are limited to `THIRD_PARTY_NOTICES.md`, `curriculum/pinned/NOTICE.md`, runtime attribution metadata, importer provenance constants, and API documentation examples. No active navigation/footer promotional link, CI checkout, runtime fetch dependency, owner-profile reference, or upstream branding dependency remains. Historical artifacts under `reports/` and `.cloud-attachments/` are preserved as immutable evidence and do not affect the active application.
 
-Learner-data compatibility: canonical lesson keys, directory names, immutable curriculum identity inputs, roadmap occurrences, notes, bookmarks, resource IDs, and synchronization keys are unchanged. `curriculum:identity-audit` reports 542 occurrences, 542 canonical lessons, no duplicate canonical identities, and no missing canonical keys. A pinned-snapshot import into the isolated localhost test database succeeded idempotently with 20 phases, 542 lessons, 2087 quizzes, and 1364 code files. Editing explanatory examples changes revision content hashes but not canonical identity inputs; existing learner progress remains keyed to stable canonical lesson records.
+Learner-data compatibility: canonical lesson keys, directory names, immutable curriculum identity inputs, roadmap occurrences, notes, bookmarks, resource IDs, and synchronization keys are unchanged. `curriculum:identity-audit` reports 542 occurrences, 542 canonical lessons, no duplicate canonical identities, and no missing canonical keys. A pinned-snapshot extraction and import into the isolated localhost test database succeeded idempotently with 20 phases, 542 lessons, 2087 quizzes, and 1364 code files. Editing explanatory examples changes revision content hashes but not canonical identity inputs; existing learner progress remains keyed to stable canonical lesson records.

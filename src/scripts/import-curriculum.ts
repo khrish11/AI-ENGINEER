@@ -5,9 +5,11 @@ dotenv.config({ path: path.resolve(process.cwd(), ".env.local") });
 dotenv.config();
 
 import { importCurriculum } from "../lib/curriculum/importer";
+import { ensureCurriculumSnapshot } from "./ensure-curriculum-snapshot";
 import { getDbClient } from "../db";
 
 async function main() {
+  ensureCurriculumSnapshot();
   const repoPath = path.resolve(
     process.cwd(),
     process.env.CURRICULUM_LOCAL_PATH || "./curriculum/pinned"
