@@ -37,6 +37,21 @@ export class NotesRepository {
               ? await this.getByProject(input.projectId)
               : null;
 
+    const nextConflictState = input.conflictState ?? existing?.conflictState ?? "none";
+    const nextConflictBackup = input.conflictBackup ?? existing?.conflictBackup ?? null;
+    if (
+      existing &&
+      existing.lessonId === input.lessonId &&
+      existing.resourceId === input.resourceId &&
+      existing.projectId === input.projectId &&
+      existing.content === input.content &&
+      existing.conflictState === "none" &&
+      nextConflictState === "none" &&
+      existing.conflictBackup === nextConflictBackup
+    ) {
+      return existing;
+    }
+
     const record: Note = {
       ...(existing ?? {
         ...createBase(),
@@ -53,8 +68,8 @@ export class NotesRepository {
       projectId: input.projectId,
       content: input.content,
       contentRevision: (existing?.contentRevision ?? 0) + 1,
-      conflictState: input.conflictState ?? existing?.conflictState ?? "none",
-      conflictBackup: input.conflictBackup ?? existing?.conflictBackup ?? null,
+      conflictState: nextConflictState,
+      conflictBackup: nextConflictBackup,
       ...(existing ? bumpRevision(existing.localRevision) : {}),
     };
 

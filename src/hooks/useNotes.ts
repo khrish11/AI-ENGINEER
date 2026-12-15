@@ -51,6 +51,10 @@ export function useNotes(
     async (content: string) => {
       if (!targetId) return null;
       if (loadError) return null;
+      if (timer.current) {
+        clearTimeout(timer.current);
+        timer.current = null;
+      }
       setSaving(true);
       try {
         const result = await notesRepo.upsert({

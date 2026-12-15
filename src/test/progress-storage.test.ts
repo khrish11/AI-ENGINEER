@@ -257,6 +257,26 @@ describe("notes autosave", () => {
     expect(second.localRevision).toBe(2);
     expect(await db.notes.count()).toBe(1);
   });
+
+  it("does not requeue an unchanged note when autosave and manual save race", async () => {
+    const first = await notesRepo.upsert({
+      lessonId: "lesson-note-idempotent",
+      resourceId: null,
+      projectId: null,
+      content: "same draft",
+    });
+    const duplicate = await notesRepo.upsert({
+      lessonId: "lesson-note-idempotent",
+      resourceId: null,
+      projectId: null,
+      content: "same draft",
+    });
+
+    expect(duplicate.id).toBe(first.id);
+    expect(duplicate.contentRevision).toBe(1);
+    expect(duplicate.localRevision).toBe(first.localRevision);
+    expect(await db.syncQueue.where("[entityType+entityId]").equals(["note", first.id]).count()).toBe(1);
+  });
 });
 
 describe("study sessions", () => {
