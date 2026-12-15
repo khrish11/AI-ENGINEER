@@ -693,3 +693,26 @@
     to { opacity: 1; transform: none; }
   }
 }
+
+/* Dashboard phase-path: current-phase instrument glow. */
+.phase-mini-path li[data-state="current"] a {
+  box-shadow: 0 0 0 2px rgb(var(--action)), 0 0 18px rgb(var(--action) / 0.45);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .phase-mini-path li[data-state="current"] a {
+    animation: obs-current-pulse 2.6s ease-in-out infinite;
+  }
+  @keyframes obs-current-pulse {
+    0%, 100% { box-shadow: 0 0 0 2px rgb(var(--action)), 0 0 10px rgb(var(--action) / 0.3); }
+    50% { box-shadow: 0 0 0 2px rgb(var(--action)), 0 0 22px rgb(var(--action) / 0.55); }
+  }
+  /* Project-card perspective tilt — bounded, 1-2px elevation only. */
+  .obs-tilt {
+    transition: transform var(--obs-fast) var(--obs-ease-out), box-shadow var(--obs-fast) var(--obs-ease-out);
+  }
+  .obs-tilt:hover {
+    transform: perspective(900px) rotateX(1.2deg) rotateY(-1.2deg) translateY(-2px);
+    box-shadow: 0 14px 34px rgb(0 0 0 / 0.28);
+  }
+}

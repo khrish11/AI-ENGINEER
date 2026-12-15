@@ -2,6 +2,9 @@
 
 import * as React from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
+
+const Map3D = dynamic(() => import("./spatial-map-3d"), { ssr: false });
 
 export interface SpatialPhase {
   slug: string;
@@ -15,6 +18,14 @@ export interface SpatialPhase {
 // Edges encode curriculum order only — not prerequisite edges.
 export function SpatialMap({ phases }: { phases: SpatialPhase[] }) {
   const [selected, setSelected] = React.useState<number | null>(null);
+  const [use3d, setUse3d] = React.useState(false);
+  React.useEffect(() => {
+    const q = window.matchMedia("(min-width: 900px) and (prefers-reduced-motion: no-preference)");
+    const update = () => setUse3d(q.matches);
+    update();
+    q.addEventListener("change", update);
+    return () => q.removeEventListener("change", update);
+  }, []);
   const cols = 5;
   const nodes = phases.map((phase, i) => {
     const col = i % cols;
@@ -30,6 +41,12 @@ export function SpatialMap({ phases }: { phases: SpatialPhase[] }) {
   const action = "rgb(var(--action))";
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      {use3d ? (
+        <div className="relative">
+          <Map3D phases={phases} selected={selected} onSelect={setSelected} />
+          <p className="absolute bottom-2 left-3 font-mono text-[10px] text-muted-foreground">SEQUENCE EDGES · NOT PREREQUISITES — drag to orbit, scroll to zoom, click a node</p>
+        </div>
+      ) : (
       <div className="rounded-lg border border-border bg-surface/50 p-3 overflow-x-auto" role="region" tabIndex={0}
         aria-label="Spatial map of the curriculum sequence. Edges show phase order, not prerequisites. Use the adjacent list to select a phase.">
         <svg viewBox="0 0 700 340" className="min-w-[540px] w-full h-auto">
@@ -58,6 +75,7 @@ export function SpatialMap({ phases }: { phases: SpatialPhase[] }) {
           })}
         </svg>
       </div>
+      )}
       <div className="space-y-3">
         <ol className="grid grid-cols-2 gap-1.5 lg:grid-cols-1 max-h-72 overflow-y-auto pr-1" aria-label="Select a phase on the map">
           {nodes.map(({ phase, i }) => (

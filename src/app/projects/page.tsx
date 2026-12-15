@@ -402,7 +402,7 @@ function ProjectCard({
   prereqMissing: string[];
 }) {
   return (
-    <Card variant="interactive" className="flex flex-col justify-between">
+    <Card variant="interactive" className="obs-tilt flex flex-col justify-between">
       <CardHeader className="pb-3">
         <ProjectArt project={project} />
         <div className="flex items-center justify-between mb-2">
