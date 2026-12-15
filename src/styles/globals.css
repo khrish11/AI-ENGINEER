@@ -107,6 +107,17 @@
   cursor: grab;
 }
 
+/* Reserve the interactive scene's footprint before it mounts so the
+   poster→canvas swap cannot shift the landing layout (CLS). */
+@media (min-width: 900px) {
+  .landscape-frame {
+    min-height: calc(clamp(340px, 34vw, 540px) + 64px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+}
+
 .landscape-canvas:active {
   cursor: grabbing;
 }
