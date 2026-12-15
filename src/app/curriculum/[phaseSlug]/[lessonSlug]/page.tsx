@@ -1,4 +1,5 @@
 import * as React from "react";
+import { isRequiredLessonResource } from "@/lib/resources/lesson-requirements";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageLayout } from "@/components/page-layout";
@@ -22,7 +23,6 @@ import {
   BookOpen,
   Clock,
   Code2,
-  ExternalLink,
   ChevronLeft,
   ChevronRight,
   Video,
@@ -86,7 +86,7 @@ export default async function LessonPage({ params, searchParams }: LessonPagePro
     hasVideo: videoResources.length > 0,
     hasQuiz: lesson.quizzes.length > 0,
     hasProject: mappedProjects.length > 0,
-    hasResources: lessonResources.length > 0,
+    hasResources: lessonResources.some((resource) => isRequiredLessonResource(resource, lesson.id)),
   };
 
   const lessonHref = `/curriculum/${phaseSlug}/${lessonSlug}`;
@@ -315,10 +315,7 @@ export default async function LessonPage({ params, searchParams }: LessonPagePro
         </div>
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border py-4 text-xs text-muted-foreground">
           <p>{lesson.upstreamAttribution.author} · {lesson.upstreamAttribution.license} · <code className="font-mono">{lesson.upstreamAttribution.commitSha.slice(0, 8)}</code></p>
-          <a href={lesson.upstreamAttribution.sourceFileUrl} target="_blank" rel="noopener noreferrer"
-            className="inline-flex min-h-10 items-center gap-1.5 font-medium text-accent-cyan underline-offset-4 hover:underline">
-            View source on GitHub <ExternalLink size={13} aria-hidden="true" />
-          </a>
+          <p>Complete attribution is preserved in the project notices.</p>
         </footer>
       </div>
     </PageLayout>

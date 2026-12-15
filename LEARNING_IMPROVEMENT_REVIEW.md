@@ -427,3 +427,55 @@ Focused verification passed (4/4 sync API tests, 59/59 sync/merge/concurrency te
 Final fresh-profile restoration passed without reload. Evidence files: `reports/ui-review/staging-final-fresh-context-evidence.json` and `.png`. Continue Learning is `/curriculum/00-setup-and-tooling/02-git-and-collaboration?tab=read`; cloud/local/server state agree on 81 roadmap weeks, one completed lesson, the exact acceptance note, and a drained queue.
 
 All staging mutations remained in the isolated Preview database/account. PR #15 remains unmerged; production remains unpromoted and unchanged.
+
+## 20. PR #15 review-resolution and repository-independence release audit — 2026-12-15
+
+### Review-thread retrieval and deduplication
+
+A UTF-8 GitHub GraphQL enumeration at the pre-cleanup head found 24 review threads, of which 23 were unresolved. They collapse into 18 distinct findings because Devin Review, Codex, and Qodo independently reported overlapping defects. No finding was dismissed merely because hosted checks were green.
+
+| Distinct finding | GitHub threads | Classification | Resolution evidence |
+|---|---:|---|---|
+| Empty-queue backup restore discarded regenerated uploads | `D9mMj`, `D9oPP` | CONFIRMED DEFECT | Replace import now reconciles generated and exported queue rows by entity, preserving imported mutation identities while retaining generated uploads for restored records. Covered by fully-synced-backup restore regressions in `progress-export-import.test.ts`. |
+| Transient auth-status outages stopped synchronization | `D9mMv`, `D9oWg`, `D9pWj` | CONFIRMED DEFECT | Strict sync auth reads distinguish transport/5xx failures from confirmed sign-out; transient failures use bounded retry and do not demote the local account. Covered by coordinator recovery tests. |
+| Cross-tab duplicate uploads could overwrite newer roadmaps | `D9oMn` | CONFIRMED DEFECT | Web Locks serialize same-origin queue draining; PostgreSQL roadmap writes are transaction-scoped, serialized, and revision protected. Covered by stale-roadmap integration regression. |
+| Account mismatch trapped Settings without recovery | `D9oUb`, `D9pXE` | CONFIRMED DEFECT | Reconciliation returns a handled mismatch result; Settings settles loading, displays live session state, shows an actionable mismatch warning, and keeps Sign out available. Upload remains blocked. |
+| Continue Learning recommended manually excluded lessons | `D9oZB` | CONFIRMED DEFECT | Next-action selection now filters configured exclusions. Covered by experience regression tests. |
+| Optional enrichment resources blocked completion | `D9obd` | CONFIRMED DEFECT | A shared role predicate treats only primary/prerequisite resources as required and uses the same rule for grouping and completion availability. Covered by regression tests. |
+| Integration tests could target an unsafe database URL | `D9odQ` | CONFIRMED DEFECT | Test database bootstrap now fails closed unless the target is an approved localhost/test database. |
+| Backup ownership/mutations could synchronize to the wrong account | `D9pWS` | CONFIRMED DEFECT | Ownerless or mismatched queue rows are not activated; genuine restored records are re-queued for the verified destination account. Malformed queue rows are filtered. Covered by ownership and malformed-queue regressions. |
+| Account switches during in-flight synchronization could misroute uploads | `D9pWZ` | CONFIRMED DEFECT | Sync batches bind stable `accountUserId` plus normalized email and the server compares them to the authenticated account before persisting. Covered by a 401 account-mismatch integration regression. |
+| Device reset retained the prior account association | `D9pW7` | CONFIRMED DEFECT | Reset clears the local account email/authenticated association and account-scoped sync metadata while preserving the export/reset recovery contract. Covered by export/import reset assertions. |
+| Invalid backup mutations could block all sync work | `D9pWt` | CONFIRMED DEFECT | Restored queue rows must satisfy the executable transport schema; invalid rows are excluded while valid restored entities are re-queued. Covered by malformed-owner-verified queue regression. |
+| Queue sequence allocation scanned/deserialized growing queues | `D9pXK` | CONFIRMED DEFECT | Dexie schema version 7 indexes `sequence`; allocation uses a bounded indexed maximum lookup rather than deserializing all queue payloads. Ordering remains monotonic. |
+| Damaged roadmap state hid the curriculum catalog | `D9pXQ` | CONFIRMED DEFECT | Curriculum browsing renders independently usable catalog data and treats roadmap recovery as nonblocking. Covered by experience regression tests. |
+| Malformed portfolio URLs could throw in middleware | `D9pXU` | CONFIRMED DEFECT | Middleware no longer decodes usernames or queries the database; portfolio routing/page validation handles invalid paths normally. |
+| Portfolio middleware performed redundant database work | `D9pXb` | CONFIRMED DEFECT | The middleware now only applies no-store headers; publication lookup remains consolidated in the route/rendering layer. |
+| Missing portfolios lost application recovery links | `D9pXh` | CONFIRMED DEFECT | Framework-rendered portfolio not-found flow is preserved instead of a plain middleware 404. |
+| Saved light mode caused hydration mismatch | `D9pXr` | CONFIRMED DEFECT | Server and first client store snapshots are identical; persisted preferences rehydrate after hydration. |
+| Overlapping lesson syncs lost metadata | `PRRT_kwDOVTdbJc7EN_oA` | CONFIRMED DEFECT | Lesson writes now occur in PostgreSQL transactions with per-user/per-lesson advisory locks and coalesce metadata rather than replacing it with stale null values. Covered by overlapping-request PostgreSQL regression. |
+| Cloud restore skipped metadata on existing local lessons | `PRRT_kwDOVTdbJc7EN_pH` | CONFIRMED DEFECT | Cloud metadata fills missing local title/href/phase fields without overwriting valid local values. Covered by merge regression. |
+
+Totals: **23 unresolved threads reviewed; 18 distinct findings; 18 confirmed defects; 0 false positives; 0 accepted release-blocking limitations; 5 duplicate thread instances**. All 18 confirmed defects have targeted implementation and regression evidence in the candidate. Dependency audit retains only moderate development-only transitive `esbuild` advisories through `drizzle-kit`; production audit reports zero vulnerabilities. This is an accepted non-blocking development dependency limitation because the vulnerable development-server behavior is not shipped in the production runtime and remediation currently requires a breaking `drizzle-kit` downgrade/upgrade path outside the scoped corrective release.
+
+### Repository-independence report
+
+Original curriculum source identified: `rohitg00/ai-engineering-from-scratch`, authored by Rohit Ghumare, MIT licensed, pinned revision `c81651a83aff5f7bf307ffe4392f0d97f3b27ad6`.
+
+Initial inventory found active references in README/documentation, curriculum chrome and footers, CI checkouts, importer defaults, API attribution links, project metadata, E2E assertions, resource-provider identity, roadmap/specification text, environment examples, and vendored lesson examples. The repository itself had no configured upstream Git remote; only `origin` (`khrish11/AI-ENGINEER`) is active.
+
+Implemented independence changes:
+
+- Added `curriculum/pinned/`, a repository-owned pinned curriculum snapshot containing 20 phases and 542 lesson directories.
+- Removed live external repository checkouts from CI; validation and E2E now use `./curriculum/pinned`.
+- Changed importer defaults and `.env.example` to the pinned local snapshot. The remaining upstream URL in importer/database metadata is factual immutable provenance, not a runtime dependency.
+- Removed active user-facing upstream repository/profile promotional links from the entrance footer, curriculum footers, API attribution objects, README, and documentation.
+- Replaced owner-specific examples inside vendored lessons with neutral learner examples and removed a personal machine path from a binary-analysis fixture.
+- Replaced an upstream project `sourceUrl` with independent provenance wording and extended the project-source schema with `curriculum`.
+- Preserved the owner repository `https://github.com/khrish11/AI-ENGINEER` and did not rewrite Git history, alter authorship, remove the fork relationship, or delete historical evidence artifacts.
+
+Required legal attribution retained: `THIRD_PARTY_NOTICES.md` contains the upstream project name, author, copyright, and complete MIT license text. `curriculum/pinned/NOTICE.md` records provenance and points to those notices. Runtime/API attribution continues to name the author/license because the MIT license requires copyright and permission notices to accompany substantial copied curriculum content. These are intentionally retained legal/provenance references, not promotional dependencies.
+
+Final active-project scan results: remaining exact owner/upstream references are limited to `THIRD_PARTY_NOTICES.md`, `curriculum/pinned/NOTICE.md`, runtime attribution metadata, importer provenance constants, and API documentation examples. No active navigation/footer promotional link, CI checkout, runtime fetch dependency, owner-profile reference, or upstream branding dependency remains. Historical artifacts under `reports/` and `.cloud-attachments/` are preserved as immutable evidence and do not affect the active application.
+
+Learner-data compatibility: canonical lesson keys, directory names, immutable curriculum identity inputs, roadmap occurrences, notes, bookmarks, resource IDs, and synchronization keys are unchanged. `curriculum:identity-audit` reports 542 occurrences, 542 canonical lessons, no duplicate canonical identities, and no missing canonical keys. A pinned-snapshot import into the isolated localhost test database succeeded idempotently with 20 phases, 542 lessons, 2087 quizzes, and 1364 code files. Editing explanatory examples changes revision content hashes but not canonical identity inputs; existing learner progress remains keyed to stable canonical lesson records.

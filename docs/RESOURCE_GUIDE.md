@@ -22,7 +22,7 @@ Provider-specific metadata blocks are required by type:
 - `github_repo` / `project_starter` → `github` (owner, repository)
 - `research_paper` → `paper` (title, authors[], paper_url)
 
-Lesson key format must match the upstream curriculum layout (`phases/<phase-slug>/<lesson-folder>/README.md`). The validator cross-checks against `upstream/ai-engineering-from-scratch/phases` when available.
+Lesson key format must match the pinned curriculum layout (`phases/<phase-slug>/<lesson-folder>/README.md`). The validator cross-checks against `curriculum/pinned/phases`.
 
 ## npm Scripts
 

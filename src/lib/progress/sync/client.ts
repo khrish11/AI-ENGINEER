@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from "uuid";
-import { fetchAuthStatus } from "@/lib/auth/client-status";
+import { fetchAuthStatusForSync } from "@/lib/auth/client-status";
 import { db, type SyncStatus } from "../db";
 import { syncQueue } from "../sync-queue";
 import { getOrCreateDeviceId, getLocalProfile, updateLastSync } from "../device";
@@ -48,8 +48,9 @@ export interface QueuedRemoteChange {
 }
 
 export class SyncAuthenticationError extends Error {}
+export class SyncTransientError extends Error {}
 
-export async function flushSyncQueue(): Promise<
+async function flushSyncQueueInternal(): Promise<
   SyncResponse | { skipped: "offline" | "guest" | "unauthenticated" | "backoff" }
 > {
   if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -84,7 +85,12 @@ export async function flushSyncQueue(): Promise<
     return { skipped: "backoff" };
   }
 
-  const auth = await fetchAuthStatus();
+  let auth;
+  try {
+    auth = await fetchAuthStatusForSync();
+  } catch (err) {
+    throw new SyncTransientError(err instanceof Error ? err.message : "Authentication status is temporarily unavailable");
+  }
   if (!auth.authenticated || !profile.email || profile.email.toLowerCase() !== auth.user?.email?.toLowerCase()) {
     throw new SyncAuthenticationError("Sign in to the original account before synchronizing this device's saved changes.");
   }
@@ -102,6 +108,8 @@ export async function flushSyncQueue(): Promise<
     clientBatchId: uuidv4(),
     deviceId,
     lastSyncCursor: metadata?.lastSyncCursor ?? null,
+    accountEmail: profile.email ?? undefined,
+    accountUserId: auth.user?.id ?? undefined,
     mutations: eligible.map((item) => ({
       mutationId: item.mutationId,
       entityType: item.entityType as never,
@@ -219,6 +227,23 @@ export async function flushSyncQueue(): Promise<
   // Only after a fully server-acknowledged cycle (never on skips/errors).
   await pruneLocalTombstones();
   return json;
+}
+
+async function withCrossTabFlushLock<T>(work: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator !== "undefined"
+    ? (navigator as Navigator & { locks?: { request?: (name: string, callback: () => Promise<T>) => Promise<T> } }).locks
+    : undefined;
+  if (locks?.request) return locks.request("ai-engineer-os-sync-flush", work);
+  return work();
+}
+
+export async function flushSyncQueue(): Promise<
+  SyncResponse | { skipped: "offline" | "guest" | "unauthenticated" | "backoff" }
+> {
+  // IndexedDB is shared by every tab on this origin. Serialize complete flush
+  // cycles across tabs; a waiting tab re-reads the queue after the winner has
+  // acknowledged it, so delayed duplicate uploads never leave the device.
+  return withCrossTabFlushLock(() => flushSyncQueueInternal());
 }
 
 /**

@@ -25,18 +25,36 @@ export const EMPTY_AUTH_STATUS: ClientAuthStatus = {
   user: null,
 };
 
-export function fetchAuthStatus(): Promise<ClientAuthStatus> {
+export class AuthStatusTransientError extends Error {
+  constructor(message = "Authentication status is temporarily unavailable") {
+    super(message);
+    this.name = "AuthStatusTransientError";
+  }
+}
+
+function requestAuthStatus(): Promise<ClientAuthStatus> {
   if (inFlight) return inFlight;
   inFlight = (async () => {
     try {
       const response = await fetch("/api/auth/status", { cache: "no-store" });
-      if (!response.ok) return { ...EMPTY_AUTH_STATUS };
+      if (!response.ok) throw new AuthStatusTransientError(`Authentication status failed with HTTP ${response.status}`);
       return (await response.json()) as ClientAuthStatus;
-    } catch {
-      return { ...EMPTY_AUTH_STATUS };
+    } catch (err) {
+      if (err instanceof AuthStatusTransientError) throw err;
+      throw new AuthStatusTransientError();
     }
   })().finally(() => {
     inFlight = null;
   });
   return inFlight;
+}
+
+export function fetchAuthStatus(): Promise<ClientAuthStatus> {
+  return requestAuthStatus().catch(() => ({ ...EMPTY_AUTH_STATUS }));
+}
+
+/** Strict reader for synchronization: confirmed responses are returned, while
+ * transport/server failures remain distinguishable and retryable. */
+export function fetchAuthStatusForSync(): Promise<ClientAuthStatus> {
+  return requestAuthStatus();
 }

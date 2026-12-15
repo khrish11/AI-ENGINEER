@@ -1,6 +1,7 @@
 import * as React from "react";
 import { ResourceCard } from "@/components/resources/resource-card";
 import type { ResourceView } from "@/lib/resources/service";
+import { isRequiredLessonResource } from "@/lib/resources/lesson-requirements";
 import { cn } from "@/lib/utils";
 
 export interface ResourceListProps {
@@ -40,7 +41,7 @@ export function ResourceList({
   if (lessonId) {
     const role = (resource: ResourceView) => resource.lessons.find(link => link.lessonId === lessonId);
     const ordered = [...resources].sort((a, b) => (role(a)?.orderIndex ?? 0) - (role(b)?.orderIndex ?? 0));
-    const required = ordered.filter(resource => ["primary", "prerequisite"].includes(role(resource)?.role ?? ""));
+    const required = ordered.filter(resource => isRequiredLessonResource(resource, lessonId));
     const enrichment = ordered.filter(resource => !required.includes(resource));
     return <div className={cn("space-y-6", className)}>
       <p className="text-sm leading-relaxed text-muted-foreground">Read the lesson first, then work through its primary and prerequisite resources in the listed order. Optional enrichment does not need to be exhausted. Confirm your work with “Resources complete” in Your progress; opening a link does not complete it.</p>

@@ -22,7 +22,7 @@ async function main() {
   const { resources, issues, files } = loadCatalog();
   const repoPath = path.resolve(
     process.cwd(),
-    process.env.CURRICULUM_LOCAL_PATH || "./upstream/ai-engineering-from-scratch"
+    process.env.CURRICULUM_LOCAL_PATH || "./curriculum/pinned"
   );
   const validLessons = buildLessonIndexFromUpstream(repoPath);
 

@@ -9,17 +9,8 @@ interface ThemeStore {
 }
 
 function initialTheme(): Theme {
-  if (typeof window === "undefined") return "dark";
-  try {
-    const saved = window.localStorage.getItem("ai-engineer-os:appearance");
-    if (!saved) return "dark";
-    const parsed = JSON.parse(saved) as { state?: { theme?: Theme } };
-    if (parsed.state?.theme === "light" || parsed.state?.theme === "dark" || parsed.state?.theme === "system") {
-      return parsed.state.theme;
-    }
-  } catch {
-    // Keep the safe default if malformed storage is encountered.
-  }
+  // Server rendering and the first client render must use the same snapshot.
+  // The persisted preference is rehydrated after hydration by ThemeProvider.
   return "dark";
 }
 

@@ -177,8 +177,9 @@ GET /api/v1/lessons/{phaseSlug}/{lessonSlug}?includeContent=true
     "learningObjectives": ["Self-attention", "Positional encoding"],
     "estimatedMinutes": 45,
     "upstreamAttribution": {
-      "source": "AI Engineering from Scratch",
-      "url": "https://github.com/..."
+      "author": "Rohit Ghumare",
+      "license": "MIT License",
+      "notice": "Complete attribution is preserved in THIRD_PARTY_NOTICES.md"
     },
     "markdownContent": "# Transformers\n\n...",
     "codeFiles": [

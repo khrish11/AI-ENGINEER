@@ -35,7 +35,7 @@ export function CurriculumExplorerClient({
 }: CurriculumExplorerClientProps) {
   const [searchQuery, setSearchQuery] = React.useState("");
   const [selectedTier, setSelectedTier] = React.useState<string>("all");
-  const { progress, plan, completion, error } = useRoadmapSnapshot();
+  const { progress, plan, completion, error, store } = useRoadmapSnapshot();
   const [collapsed, setCollapsed] = React.useState<string[]>([]);
   const [preferencesReady, setPreferencesReady] = React.useState(false);
   const [jumpRequested, setJumpRequested] = React.useState(false);
@@ -85,7 +85,7 @@ export function CurriculumExplorerClient({
     try { localStorage.setItem("curriculum-navigation-v1", JSON.stringify({ version: 1, flat, collapsed })); } catch { /* Device preference only. */ }
   }, [preferencesReady, flat, collapsed]);
   const currentPhase = plan
-    ? nextActionableItem(plan, completion.completed)?.phaseSlug
+    ? nextActionableItem(plan, completion.completed, store?.settings?.manuallyExcluded ?? [])?.phaseSlug
     : initialPhases.find(phase => (phaseCounts.get(phase.slug)?.completed ?? 0) < phase.lessonCount)?.slug;
   React.useEffect(() => {
     if (!jumpRequested || !currentPhase) return;
@@ -115,6 +115,12 @@ export function CurriculumExplorerClient({
           {stats.quizCount > 0 && <span>{stats.quizCount} Quizzes</span>}
         </div>
       </header>
+
+      {error && (
+        <div role="alert" className="rounded-lg border border-status-warning/40 bg-status-warning/10 p-3 text-sm text-foreground">
+          Saved roadmap progress is unreadable, but the curriculum catalog remains available. <button type="button" className="underline" onClick={() => window.location.reload()}>Reload saved progress</button>
+        </div>
+      )}
 
       <section aria-label="Browse curriculum phases">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
@@ -243,7 +249,7 @@ export function CurriculumExplorerClient({
       </section>
 
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border py-4 text-xs leading-relaxed text-muted-foreground">
-        <p>Curriculum by <a href="https://github.com/rohitg00/ai-engineering-from-scratch" target="_blank" rel="noreferrer" className="font-medium text-foreground underline decoration-border underline-offset-4 hover:text-accent-cyan">Rohit Ghumare and contributors</a> · MIT License</p>
+        <p>AI Engineer OS curriculum · Attribution and license details are maintained in the project notices.</p>
         {stats.commitSha && <span className="flex items-center gap-1.5 font-mono"><GitCommit size={14} aria-hidden="true" /> Revision {stats.commitSha.slice(0, 7)}</span>}
       </footer>
     </div>

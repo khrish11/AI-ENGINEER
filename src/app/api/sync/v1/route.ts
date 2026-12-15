@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   reviewHistory,
@@ -17,7 +17,7 @@ import {
   userLessonProgress,
   userResourceProgress,
 } from "@/db/schema";
-import { getAuthenticatedUserId } from "@/lib/auth/session";
+import { getAuthenticatedUserId, getAuthenticatedUser } from "@/lib/auth/session";
 import {
   SyncRequestSchema,
   SyncResponseSchema,
@@ -73,8 +73,9 @@ export async function POST(req: NextRequest) {
     if (contentLength > 1_000_000) {
       return NextResponse.json({ error: "Request too large" }, { status: 413 });
     }
-    const userId = await getAuthenticatedUserId();
-    if (!userId) {
+    const authenticatedUser = await getAuthenticatedUser();
+    const userId = authenticatedUser?.id ?? null;
+    if (!userId || !authenticatedUser) {
       return NextResponse.json(
         {
           error: "Authentication required for cloud sync",
@@ -121,6 +122,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(SyncResponseSchema.parse(existing[0].responseJson), {
         headers: { "Cache-Control": "no-store, private" },
       });
+    }
+
+    if (
+      (parsed.data.accountUserId && parsed.data.accountUserId !== userId) ||
+      (parsed.data.accountEmail &&
+        authenticatedUser.email &&
+        parsed.data.accountEmail.toLowerCase() !== authenticatedUser.email.toLowerCase())
+    ) {
+      return NextResponse.json(
+        { error: "Signed-in account changed before synchronization", accountMismatch: true },
+        { status: 401 }
+      );
     }
 
     const batchStart = new Date();
@@ -262,87 +275,96 @@ async function persistLessonProgress(
   payload: Record<string, unknown>
 ) {
   const lessonKey = String(payload.lessonId ?? entityId);
-  const existing = await db
-    .select()
-    .from(userLessonProgress)
-    .where(
-      and(eq(userLessonProgress.userId, userId), eq(userLessonProgress.lessonKey, lessonKey))
-    )
-    .limit(1);
 
-  const status = monotonicMergeStatus(
-    (existing[0]?.status as LessonStatus) ?? "not_started",
-    (payload.status as LessonStatus) ?? "not_started"
-  );
+  await db.transaction(async (tx) => {
+    // Serialize all writes for this learner+lesson, including first inserts.
+    // Without a transaction-scoped lock, two overlapping requests can both read
+    // metadata before either writes and the later request can persist a stale
+    // null href/title over the other request's committed values.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${userId}), hashtext(${lessonKey}))`);
 
-  const readingComplete = Boolean(existing[0]?.readingComplete || payload.readingComplete);
-  const requiredResourcesComplete = Boolean(
-    existing[0]?.requiredResourcesComplete || payload.requiredResourcesComplete
-  );
-  const practiceComplete = Boolean(existing[0]?.practiceComplete || payload.practiceComplete);
-  const projectComplete = Boolean(existing[0]?.projectComplete || payload.projectComplete);
-  const needsReview = Boolean(existing[0]?.needsReview || payload.needsReview);
-  const masteryScore = mergeMasteryScore(existing[0]?.masteryScore, payload.masteryScore);
+    const existing = await tx
+      .select()
+      .from(userLessonProgress)
+      .where(
+        and(eq(userLessonProgress.userId, userId), eq(userLessonProgress.lessonKey, lessonKey))
+      )
+      .limit(1);
 
-  const flags = [
-    readingComplete,
-    requiredResourcesComplete,
-    practiceComplete,
-    projectComplete,
-  ];
-  const progressPercent = Math.round(
-    (flags.filter(Boolean).length / Math.max(1, flags.length)) * 100
-  );
+    const status = monotonicMergeStatus(
+      (existing[0]?.status as LessonStatus) ?? "not_started",
+      (payload.status as LessonStatus) ?? "not_started"
+    );
 
-  const existingMetadata = (existing[0]?.metadata ?? {}) as Record<string, unknown>;
-  const metadata = {
-    ...existingMetadata,
-    lessonTitle: typeof payload.lessonTitle === "string" ? payload.lessonTitle : existingMetadata.lessonTitle ?? null,
-    lessonHref: typeof payload.lessonHref === "string" ? payload.lessonHref : existingMetadata.lessonHref ?? null,
-    phaseSlug: typeof payload.phaseSlug === "string" ? payload.phaseSlug : existingMetadata.phaseSlug ?? null,
-    phaseNumber: typeof payload.phaseNumber === "number" ? payload.phaseNumber : existingMetadata.phaseNumber ?? null,
-  };
+    const readingComplete = Boolean(existing[0]?.readingComplete || payload.readingComplete);
+    const requiredResourcesComplete = Boolean(
+      existing[0]?.requiredResourcesComplete || payload.requiredResourcesComplete
+    );
+    const practiceComplete = Boolean(existing[0]?.practiceComplete || payload.practiceComplete);
+    const projectComplete = Boolean(existing[0]?.projectComplete || payload.projectComplete);
+    const needsReview = Boolean(existing[0]?.needsReview || payload.needsReview);
+    const masteryScore = mergeMasteryScore(existing[0]?.masteryScore, payload.masteryScore);
 
-  if (existing[0]) {
-    await db
-      .update(userLessonProgress)
-      .set({
-        status,
-        readingComplete,
-        requiredResourcesComplete,
-        practiceComplete,
-        projectComplete,
-        needsReview,
-        masteryScore,
-        progressPercent,
-        startedAt: existing[0].startedAt ?? toDate(payload.startedAt),
-        completedAt: existing[0].completedAt ?? toDate(payload.completedAt),
-        masteredAt: existing[0].masteredAt ?? toDate(payload.masteredAt),
-        localRevision: Math.max(existing[0].localRevision, 0) + 1,
-        syncStatus: "synced",
-        metadata,
-        updatedAt: new Date(),
-      })
-      .where(eq(userLessonProgress.id, existing[0].id));
-    return;
-  }
+    const flags = [
+      readingComplete,
+      requiredResourcesComplete,
+      practiceComplete,
+      projectComplete,
+    ];
+    const progressPercent = Math.round(
+      (flags.filter(Boolean).length / Math.max(1, flags.length)) * 100
+    );
 
-  await db.insert(userLessonProgress).values({
-    userId,
-    lessonKey,
-    status,
-    readingComplete,
-    requiredResourcesComplete,
-    practiceComplete,
-    projectComplete,
-    needsReview,
-    masteryScore,
-    progressPercent,
-    startedAt: toDate(payload.startedAt),
-    completedAt: toDate(payload.completedAt),
-    masteredAt: toDate(payload.masteredAt),
-    syncStatus: "synced",
-    metadata,
+    const existingMetadata = (existing[0]?.metadata ?? {}) as Record<string, unknown>;
+    const metadata = {
+      ...existingMetadata,
+      lessonTitle: typeof payload.lessonTitle === "string" ? payload.lessonTitle : existingMetadata.lessonTitle ?? null,
+      lessonHref: typeof payload.lessonHref === "string" ? payload.lessonHref : existingMetadata.lessonHref ?? null,
+      phaseSlug: typeof payload.phaseSlug === "string" ? payload.phaseSlug : existingMetadata.phaseSlug ?? null,
+      phaseNumber: typeof payload.phaseNumber === "number" ? payload.phaseNumber : existingMetadata.phaseNumber ?? null,
+    };
+
+    if (existing[0]) {
+      await tx
+        .update(userLessonProgress)
+        .set({
+          status,
+          readingComplete,
+          requiredResourcesComplete,
+          practiceComplete,
+          projectComplete,
+          needsReview,
+          masteryScore,
+          progressPercent,
+          startedAt: existing[0].startedAt ?? toDate(payload.startedAt),
+          completedAt: existing[0].completedAt ?? toDate(payload.completedAt),
+          masteredAt: existing[0].masteredAt ?? toDate(payload.masteredAt),
+          localRevision: Math.max(existing[0].localRevision, 0) + 1,
+          syncStatus: "synced",
+          metadata,
+          updatedAt: new Date(),
+        })
+        .where(eq(userLessonProgress.id, existing[0].id));
+      return;
+    }
+
+    await tx.insert(userLessonProgress).values({
+      userId,
+      lessonKey,
+      status,
+      readingComplete,
+      requiredResourcesComplete,
+      practiceComplete,
+      projectComplete,
+      needsReview,
+      masteryScore,
+      progressPercent,
+      startedAt: toDate(payload.startedAt),
+      completedAt: toDate(payload.completedAt),
+      masteredAt: toDate(payload.masteredAt),
+      syncStatus: "synced",
+      metadata,
+    });
   });
 }
 
@@ -723,13 +745,42 @@ async function persistProjectSelfAssessment(
 
 async function persistRoadmap(userId: string, payload: Record<string, unknown>) {
   const state = (payload.state ?? payload) as Record<string, unknown>;
-  await db
-    .insert(roadmapState)
-    .values({ userId, state, syncStatus: "synced" })
-    .onConflictDoUpdate({
-      target: roadmapState.userId,
-      set: { state, updatedAt: new Date(), syncStatus: "synced" },
-    });
+  const incomingRevision = mutationRevision(payload);
+  const incomingUpdatedAt = toDate(payload.updatedAt);
+
+  await db.transaction(async (tx) => {
+    // Roadmap state is one row per learner. Serialize duplicate/cross-tab
+    // uploads, then ignore stale revisions so a delayed copy cannot overwrite
+    // a newer plan committed after it was read from IndexedDB.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${userId}), hashtext('roadmap_state'))`);
+    const existing = await tx
+      .select()
+      .from(roadmapState)
+      .where(eq(roadmapState.userId, userId))
+      .limit(1);
+    const current = existing[0];
+    if (current) {
+      if (current.localRevision > incomingRevision) return;
+      if (
+        current.localRevision === incomingRevision &&
+        incomingUpdatedAt &&
+        current.updatedAt.getTime() > incomingUpdatedAt.getTime()
+      ) return;
+    }
+
+    await tx
+      .insert(roadmapState)
+      .values({ userId, state, localRevision: incomingRevision, syncStatus: "synced" })
+      .onConflictDoUpdate({
+        target: roadmapState.userId,
+        set: {
+          state,
+          localRevision: incomingRevision,
+          updatedAt: new Date(),
+          syncStatus: "synced",
+        },
+      });
+  });
 }
 
 async function persistTombstone(

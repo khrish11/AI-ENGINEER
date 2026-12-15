@@ -5,7 +5,7 @@
 
 ### 1. Architectural & Operational Assumptions
 
-1. **Upstream Source Format Stability**: It is assumed that the upstream repository [`rohitg00/ai-engineering-from-scratch`](https://github.com/rohitg00/ai-engineering-from-scratch) maintains its standard directory structure (`phases/NN-slug/NN-lesson/docs/en.md`, `code/`, `quiz.json`, `projects/`). If new fields are added upstream, the importer will gracefully ignore unrecognized properties while capturing core markdown and metadata into `lesson_revisions`.
+1. **Pinned Curriculum Format Stability**: The repository-owned pinned snapshot in `curriculum/pinned` maintains the standard directory structure (`phases/NN-slug/NN-lesson/docs/en.md`, `code/`, `quiz.json`). Because the snapshot is vendored and immutable, application operation does not depend on external repository availability or format changes.
 2. **Deterministic Recommendation Viability**: It is assumed that career roadmaps can be generated with high pedagogical accuracy using deterministic topological sorting and role-weighted importance tags, eliminating the need for expensive, non-deterministic LLM calls during core onboarding and scheduling.
 3. **Client-Side Storage Reliability**: Modern browsers support IndexedDB with at least 50MB–1GB of origin storage, which is more than sufficient to store offline progress, discrete study sessions, notes, and cached lessons for a learner.
 4. **Permitted External Media Usage**: YouTube embed players (`youtube-nocookie.com`) and GitHub public API endpoints remain accessible under standard web standards without requiring third-party video re-hosting.

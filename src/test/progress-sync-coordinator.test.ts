@@ -770,6 +770,48 @@ describe("sync coordinator profile reconciliation", () => {
   });
 });
 
+
+  it("treats authentication-status outages as transient, preserves the session, and retries automatically", async () => {
+    let authAttempts = 0;
+    calls = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.toString();
+      const method = (init?.method ?? "GET").toUpperCase();
+      if (url.includes("/api/auth/status")) {
+        authAttempts += 1;
+        if (authAttempts === 1) return jsonResponse({ error: "upstream unavailable" }, 503);
+        return jsonResponse(authStatusFixture(true));
+      }
+      if (url.includes("/api/sync/v1") && method === "POST") {
+        const call: SyncCall = { method, url, body: init?.body ? JSON.parse(String(init.body)) : undefined };
+        calls.push(call);
+        return jsonResponse(syncResponse({ accepted: ["lesson-transient"] }));
+      }
+      throw new Error(`Unexpected fetch: ${method} ${url}`);
+    }));
+    try {
+      const f = await loadFresh();
+      await f.device.markAuthenticated("u1@example.com", "Test");
+      await f.syncQueue.enqueue({
+        entityType: "lesson_progress",
+        entityId: "lesson-transient",
+        operation: "update",
+        payload: { lessonId: "lesson-transient" },
+        baseRevision: 0,
+      });
+      await f.coordinator.pump();
+      expect(await f.db.syncQueue.count()).toBe(1);
+      expect((await f.device.getLocalProfile())?.isAuthenticated).toBe(true);
+      expect(syncPosts()).toHaveLength(0);
+
+      await waitFor(() => syncPosts().length === 1, 7_000);
+      expect(await f.db.syncQueue.count()).toBe(0);
+      expect((await f.device.getLocalProfile())?.isAuthenticated).toBe(true);
+    } finally {
+      installFetch(true);
+    }
+  }, 10_000);
+
 describe("local storage retention (BUG-10)", () => {
   it("prunes stale local tombstones only after an acknowledged cycle", async () => {
     const f = await loadFresh();

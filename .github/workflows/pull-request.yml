@@ -28,16 +28,10 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://ai_engineer_os:local_dev_password@localhost:5432/ai_engineer_os_test
-      CURRICULUM_LOCAL_PATH: ./upstream/ai-engineering-from-scratch
+      CURRICULUM_LOCAL_PATH: ./curriculum/pinned
       CURRICULUM_PINNED_SHA: c81651a83aff5f7bf307ffe4392f0d97f3b27ad6
     steps:
       - uses: actions/checkout@v4
-      - name: Check out pinned curriculum
-        uses: actions/checkout@v4
-        with:
-          repository: rohitg00/ai-engineering-from-scratch
-          ref: c81651a83aff5f7bf307ffe4392f0d97f3b27ad6
-          path: upstream/ai-engineering-from-scratch
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -70,7 +64,7 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://ai_engineer_os:local_dev_password@localhost:5432/ai_engineer_os_e2e
-      CURRICULUM_LOCAL_PATH: ./upstream/ai-engineering-from-scratch
+      CURRICULUM_LOCAL_PATH: ./curriculum/pinned
       CURRICULUM_PINNED_SHA: c81651a83aff5f7bf307ffe4392f0d97f3b27ad6
       AUTH_GOOGLE_ID: e2e-dummy.apps.googleusercontent.com
       AUTH_GOOGLE_SECRET: e2e-dummy-secret
@@ -81,12 +75,6 @@ jobs:
       HOSTNAME: localhost
     steps:
       - uses: actions/checkout@v4
-      - name: Check out pinned curriculum
-        uses: actions/checkout@v4
-        with:
-          repository: rohitg00/ai-engineering-from-scratch
-          ref: c81651a83aff5f7bf307ffe4392f0d97f3b27ad6
-          path: upstream/ai-engineering-from-scratch
       - uses: actions/setup-node@v4
         with:
           node-version: 24

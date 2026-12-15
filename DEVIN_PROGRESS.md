@@ -391,3 +391,92 @@ Verification for the fix: PostgreSQL sync API regression 4/4; focused sync/merge
 Final isolated fresh-browser evidence: `reports/ui-review/staging-final-fresh-context-evidence.json` and `reports/ui-review/staging-final-fresh-context-dashboard.png`. A brand-new Chrome profile restored without reload: 81 roadmap weeks, exact acceptance note, one completed lesson, zero pending queue rows, `lastSuccessfulSync` `2026-12-15T05:48:13.580Z`; server independently showed 1 lesson row, 1 completed lesson, 1 note, exact note present, 81 roadmap weeks. Dashboard Continue Learning correctly targets `/curriculum/00-setup-and-tooling/02-git-and-collaboration?tab=read`.
 
 The complete authenticated staging acceptance checklist passed in the isolated Preview only: Google sign-in, dashboard, roadmap creation, Continue Learning, curriculum progress, lesson completion, note persistence, automatic sync, manual Sync now, server acknowledgement, timestamp, queue drainage, backup export, session recovery, and fresh-browser restoration. Production was not merged, deployed, promoted, or mutated.
+
+## 2026-12-15 — PR review-resolution implementation checkpoint (incomplete)
+
+The final-review assignment is active and the working tree contains an uncommitted consolidated candidate. Do not treat it as release-ready yet.
+
+Implemented in the working tree:
+- Cross-tab sync serialization through the Web Locks API in `src/lib/progress/sync/client.ts`; a waiting tab re-reads the queue after the winner drains it.
+- Strict transient authentication-status handling in `src/lib/auth/client-status.ts` and bounded automatic retry in `src/lib/progress/sync/coordinator.ts`; confirmed account mismatch no longer throws during Settings reconciliation and instead returns `accountMismatch` while uploads remain blocked.
+- `accountEmail` is included in sync uploads and verified server-side against the authenticated session in `/api/sync/v1`.
+- PostgreSQL lesson writes are serialized with transaction-scoped advisory locks so overlapping metadata/flag updates cannot overwrite committed metadata.
+- PostgreSQL roadmap writes are serialized and ignore stale `localRevision`/timestamp uploads, preventing delayed duplicate uploads from overwriting newer roadmaps.
+- Backup replace import now reconciles generated entity uploads with exported queue rows; empty fully synced queues no longer erase required uploads. Imported executable queue identities are trusted only for a verified matching account owner; foreign/unowned queue-only mutations are dropped. Reset now clears the retained account association.
+- Existing local lessons now fill missing title/href/phase metadata from cloud values without overwriting valid local values.
+- Dashboard/curriculum continuation skips manually excluded roadmap occurrences.
+- Lesson completion resource availability now uses only shared primary/prerequisite resources as required; enrichment/supplemental resources are optional.
+- Curriculum catalog remains browsable when saved roadmap state is unreadable.
+- Portfolio middleware no longer decodes malformed usernames or queries publication data redundantly; the page owns validation/404 behavior.
+- Theme initial state is deterministic to prevent hydration mismatch; persisted preference is rehydrated post-hydration.
+- Sync queue sequence allocation uses the new indexed `sequence` field (Dexie schema version 7) instead of full payload scans.
+- PostgreSQL integration tests no longer fall back to `.env.local` if active `DATABASE_URL` is unsafe.
+- Initial repository-independence cleanup removed active user-facing upstream promotional links in curriculum chrome/README/footer and changed the resource provider user agent to the owner repository. Legal attribution remains in `THIRD_PARTY_NOTICES.md`; `LICENSE` references those notices. This cleanup is incomplete: importer/provenance metadata and documentation still contain upstream references that must be classified as legal/provenance/historical or removed.
+
+Regression coverage added/updated:
+- `src/test/progress-export-import.test.ts`: fully synced empty-queue restore retains generated uploads; foreign queue-only mutations are not executable; verified-owner identity restoration now re-authenticates the owner after reset.
+- `src/test/progress-merge.test.ts`: existing metadata-less local lesson receives cloud link/phase metadata while valid local title is preserved.
+- `src/test/progress-sync-coordinator.test.ts`: auth-status 503 outage preserves session/queue and automatically retries successfully.
+- `src/test/review-experience-regressions.test.ts`: excluded continuation and required-vs-optional resource predicate.
+- `src/test/progress-sync-api.test.ts`: overlapping lesson metadata requests and stale delayed roadmap upload protection.
+
+Verified so far on the uncommitted candidate:
+- `npm run typecheck`: PASS.
+- `src/test/progress-sync-coordinator.test.ts`: 31/31 PASS.
+- PostgreSQL `src/test/progress-sync-api.test.ts`: 6/6 PASS.
+- Earlier focused merge/export/experience run reached 22/23 before a test expectation was corrected; rerun the complete focused/full suite before committing.
+
+Important unfinished work:
+- No commit or push has been made for this review-resolution candidate.
+- Complete Vitest, lint, validators, build, Playwright, dependency/credential scans are not yet run on this candidate.
+- Settings account-mismatch UX should be explicitly browser/API verified.
+- The complete 23-thread classification matrix and GitHub replies/resolutions are not yet produced.
+- Repository-independence cleanup is only partial; finish the audit/report and decide which provenance references are legally required versus removable.
+- `COPILOT_PROGRESS.md` remains untracked; do not accidentally commit it.
+- Production remains untouched. Do not merge/promote without explicit owner authorization.
+
+## 2026-12-15 — Repository-independence and review-fix continuation checkpoint
+
+Additional uncommitted candidate work since the prior checkpoint:
+- Added `curriculum/pinned/` as the repository-owned pinned curriculum snapshot (20 phases / 542 lesson directories) so CI and deployment no longer check out or depend on the live external curriculum repository. `curriculum/pinned/NOTICE.md` records provenance; full legal notices remain in `THIRD_PARTY_NOTICES.md`.
+- Removed external curriculum checkouts from `.github/workflows/pull-request.yml`; CI now uses `CURRICULUM_LOCAL_PATH=./curriculum/pinned`.
+- Updated `.env.example`, importer defaults, resource validation, curriculum documentation, README/docs, E2E attribution expectations, user-facing footers, and project metadata to use the independent pinned snapshot and centralized attribution.
+- Removed owner/promotional references found inside the vendored curriculum examples and replaced them with neutral learner examples or local/internal links. Final scan still finds legally required attribution/provenance in `THIRD_PARTY_NOTICES.md`, `curriculum/pinned/NOTICE.md`, runtime attribution metadata, and importer provenance constants; these are intentional.
+- Settings now surfaces account mismatch as an actionable warning, finishes loading, and uses the live session rather than the stale local profile to display Sign out recovery.
+- Sync batches are additionally bound to the stable authenticated `accountUserId`; the server rejects a batch if the session changes after the client identity check.
+- Passive reconciliation now uses strict auth-status semantics and no longer demotes a local authenticated profile during a transient status-service outage.
+- Added regressions for cross-account batch rejection, malformed owner-verified queue rows, and reset clearing account association.
+
+Verified after these additions:
+- Typecheck: PASS after schema exclusion for vendored educational TypeScript files.
+- `npm run curriculum:import` against isolated localhost test DB using only `./curriculum/pinned`: PASS, 20 phases / 542 lessons / 2087 quizzes / 1364 code files, idempotent.
+- `resources:validate`: PASS.
+- Focused regression files before the latest account/reset additions: 61/62 pass; the single malformed-backup test initially missed required profile fixture fields and was corrected. `progress-export-import.test.ts` then passed 14/14.
+- Lint: 0 errors, initially 2 unused-import warnings in `progress-sync-api.test.ts`; those imports have now been removed.
+- `roadmap:validate` and `assessments:validate`: PASS.
+- `projects:validate` and `mcp:validate` failed only because the project catalog source was changed to the then-undeclared `curriculum` enum value. `PROJECT_SOURCES` has now been extended; rerun required.
+
+Uncommitted candidate remains incomplete until full validation/build/E2E/audit, commit/push, review replies, Preview acceptance, and final documentation are complete. `COPILOT_PROGRESS.md` remains untracked and must not be accidentally included.
+
+
+## 2026-12-15 — Consolidated verification checkpoint
+
+The consolidated uncommitted candidate has now completed the main local verification gates:
+
+- Typecheck: PASS.
+- Lint: PASS with 0 errors and 0 warnings after removing stale test imports.
+- Controlled full Vitest regression: PASS, 63/63 files and 510/510 tests.
+- PostgreSQL synchronization integration coverage is included in that run; focused integration suite also passed 7/7 after adding cross-account batch protection.
+- `resources:validate`: PASS (20 files, 152 resources, 299 lesson links).
+- `roadmap:validate`: PASS (542 canonical lessons, 20 phases, 7 tracks, 83 skills).
+- `projects:validate`: PASS (24 valid projects).
+- `assessments:validate`: PASS (40 questions).
+- `mcp:validate`: PASS (14 tools, 4 resources, 1 prompt).
+- Production build: PASS.
+- Curriculum identity audit: PASS, 542 occurrences / 542 canonical lessons / no duplicates / no missing keys.
+- Pinned curriculum import into isolated localhost test DB: PASS, idempotent, 20 phases / 542 lessons / 2087 quizzes / 1364 code files.
+- Production dependency audit: PASS, zero vulnerabilities.
+- Development dependency audit: zero high/critical vulnerabilities; four moderate development-only transitive esbuild advisories through drizzle-kit remain documented as non-blocking.
+- Credential scan: automated pattern hits manually reviewed as false positives or pre-existing local/test placeholders; no real production credential or private key found.
+
+Remaining before release verdict: complete Playwright suite, clean change inventory, commit/push, hosted checks, review-thread replies/resolution, isolated Preview redeployment/authenticated acceptance, and final documentation update with exact final SHA.

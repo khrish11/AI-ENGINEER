@@ -24,7 +24,7 @@ This document tracks the phased development lifecycle of AI Engineer OS. Each ph
 ## Detailed Phase Breakdown
 
 ### [x] Phase 0 — Planning, Architecture & Verification (COMPLETE)
-- [x] Ingest and audit upstream curriculum repository ([`rohitg00/ai-engineering-from-scratch`](https://github.com/rohitg00/ai-engineering-from-scratch)).
+- [x] Ingest and audit the third-party curriculum source documented in `THIRD_PARTY_NOTICES.md`.
 - [x] Verified 20 phases and directory structure across all 500+ lesson directories.
 - [x] Authored comprehensive [Product Requirements Document (`docs/PRD.md`)](docs/PRD.md).
 - [x] Authored [System Architecture Blueprint (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md).
@@ -41,7 +41,7 @@ This document tracks the phased development lifecycle of AI Engineer OS. Each ph
   - [x] Added standard Auth.js adapter tables (`users`, `accounts`, `sessions`, `verification_tokens`).
   - [x] Established 3-tier resource verification with mandatory editorial review.
   - [x] Audited metadata, security policy, and README claims.
-  - [x] Defined upstream Live API and MCP server integration strategy.
+  - [x] Defined the original external integration strategy later superseded by the repository-owned pinned curriculum snapshot.
   - [x] Established focused MVP scope (Phases 1–4) vs Post-MVP tiers.
 - [x] User review and formal gate sign-off. (Phase 1 approved).
 
@@ -65,12 +65,12 @@ This document tracks the phased development lifecycle of AI Engineer OS. Each ph
   - [x] Production build succeeds with zero errors.
 
 ### [x] Phase 2 — Curriculum Importer & Lesson Workspace (COMPLETE)
-- [x] Built repeatable Git importer pinned to upstream commit SHA `c81651a83aff5f7bf307ffe4392f0d97f3b27ad6`.
+- [x] Built repeatable importer pinned to curriculum snapshot revision `c81651a83aff5f7bf307ffe4392f0d97f3b27ad6`.
 - [x] Populated PostgreSQL schema via Drizzle ORM (20 phases, 542 lessons, 2087 quizzes, 1392 code files).
 - [x] Preserved canonical lesson UUIDs decoupled from mutable slugs or paths.
 - [x] Implemented rich dynamic Curriculum Explorer (`/curriculum`) with phase grid, search, and tier filters.
 - [x] Implemented interactive Phase Details page (`/curriculum/[phaseSlug]`) with lesson filtering and progress indicators.
-- [x] Implemented 7-tab Lesson Workspace (`/curriculum/[phaseSlug]/[lessonSlug]`) with KaTeX math rendering, syntax-highlighted code viewer, quiz runner, interactive notes workspace, and upstream MIT attribution.
+- [x] Implemented 7-tab Lesson Workspace (`/curriculum/[phaseSlug]/[lessonSlug]`) with KaTeX math rendering, syntax-highlighted code viewer, quiz runner, interactive notes workspace, and third-party MIT attribution.
 - [x] **Verification Gate 2**:
   - [x] `npm run lint` passes with 0 errors.
   - [x] `npm run typecheck` passes with 0 errors.

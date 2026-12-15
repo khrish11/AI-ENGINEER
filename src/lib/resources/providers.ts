@@ -41,7 +41,7 @@ export interface ProbeResult {
 }
 
 const DEFAULT_TIMEOUT_MS = 15000;
-const USER_AGENT = "ai-engineer-os-resource-auditor/1.0 (+https://github.com/rohitg00/ai-engineer-from-scratch)";
+const USER_AGENT = "ai-engineer-os-resource-auditor/1.0 (+https://github.com/khrish11/AI-ENGINEER)";
 
 export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));

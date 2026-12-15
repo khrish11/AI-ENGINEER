@@ -85,6 +85,7 @@ export function SettingsWorkspace({ destination, initialTab = "account" }: { des
   const [authStatus, setAuthStatus] = React.useState<AuthStatus>(EMPTY_AUTH);
   const [authStatusSettled, setAuthStatusSettled] = React.useState(false);
   const [profileAuthenticated, setProfileAuthenticated] = React.useState(false);
+  const [accountMismatch, setAccountMismatch] = React.useState(false);
   const [exportNotice, setExportNotice] = React.useState(false);
   const [importPreviewState, setImportPreviewState] = React.useState<ImportPreview | null>(null);
   const [importFile, setImportFile] = React.useState<File | null>(null);
@@ -126,6 +127,7 @@ export function SettingsWorkspace({ destination, initialTab = "account" }: { des
       // settings page is the explicit sign-in surface, so it forces the
       // cloud-snapshot merge even when this device has no local rows yet.
       const result = await ensureProfileReconciled({ forceMerge: true });
+      setAccountMismatch(Boolean(result.accountMismatch));
       setAuthStatus(result.status);
       setAuthStatusSettled(true);
       if (result.summary) setMergeSummary(result.summary);
@@ -375,7 +377,13 @@ export function SettingsWorkspace({ destination, initialTab = "account" }: { des
                   </div>
                 </div>
 
-                {!profileAuthenticated ? providerActions : (
+                {accountMismatch && (
+                  <div role="alert" className="rounded-lg border border-status-warning/40 bg-status-warning/10 p-3 text-sm text-foreground">
+                    This browser session belongs to a different account than the learning data saved on this device. Synchronization is blocked. Sign out to switch back, or reset local learning data after exporting a backup.
+                  </div>
+                )}
+
+                {!authStatus.authenticated ? providerActions : (
                   <div className="space-y-5">
                     <div className="flex flex-wrap gap-3 items-center">
                       <div className="flex items-center gap-2 px-3 py-2 rounded-[var(--radius-control)] bg-muted/40 border border-border">

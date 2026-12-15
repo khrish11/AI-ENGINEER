@@ -25,8 +25,13 @@ export class SyncQueue {
       .first();
 
     const now = nowIso();
-    const rows = await db.syncQueue.toArray();
-    const nextSequence = rows.reduce((max, row) => Math.max(max, row.sequence ?? 0), 0) + 1;
+    // Allocate ordering without deserializing every queued payload. The table
+    // is small enough for a keys-only scan, and bulk imports no longer become
+    // quadratic in payload bytes. Legacy rows without a sequence still order
+    // behind newly allocated monotonic values.
+    const keys = await db.syncQueue.orderBy("sequence").reverse().limit(1).primaryKeys();
+    const latest = keys.length ? await db.syncQueue.get(keys[0] as string) : undefined;
+    const nextSequence = (latest?.sequence ?? 0) + 1;
 
     if (existing && existing.operation !== "delete") {
       // Re-mutating a queued row turns over its mutationId: the row identity

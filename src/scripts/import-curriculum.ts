@@ -10,7 +10,7 @@ import { getDbClient } from "../db";
 async function main() {
   const repoPath = path.resolve(
     process.cwd(),
-    process.env.CURRICULUM_LOCAL_PATH || "./upstream/ai-engineering-from-scratch"
+    process.env.CURRICULUM_LOCAL_PATH || "./curriculum/pinned"
   );
   const commitSha =
     process.env.CURRICULUM_PINNED_SHA || "c81651a83aff5f7bf307ffe4392f0d97f3b27ad6";

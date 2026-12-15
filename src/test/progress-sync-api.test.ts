@@ -1,14 +1,14 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { randomUUID } from "crypto";
-import { existsSync, readFileSync } from "fs";
 import { and, eq } from "drizzle-orm";
 
 const TEST_USER_ID = "00000000-0000-4000-8000-0000000000aa";
 
-const authState = vi.hoisted(() => ({ userId: null as string | null }));
+const authState = vi.hoisted(() => ({ userId: null as string | null, email: "phase4-sync-test@example.invalid" as string | null }));
 
 vi.mock("@/lib/auth/session", () => ({
   getAuthenticatedUserId: async () => authState.userId,
+  getAuthenticatedUser: async () => authState.userId ? { id: authState.userId, email: authState.email } : null,
 }));
 
 function isLocalTestDatabaseUrl(value: string | undefined): boolean {
@@ -22,14 +22,10 @@ function isLocalTestDatabaseUrl(value: string | undefined): boolean {
 }
 
 function hasTestDatabaseUrl(): boolean {
-  if (isLocalTestDatabaseUrl(process.env.DATABASE_URL)) return true;
-  try {
-    if (!existsSync(".env.local")) return false;
-    const localUrl = readFileSync(".env.local", "utf8").match(/^DATABASE_URL=(.*)$/m)?.[1];
-    return isLocalTestDatabaseUrl(localUrl);
-  } catch {
-    return false;
-  }
+  // The database client reads process.env.DATABASE_URL. A fallback .env.local
+  // value must never make tests run when the active environment points at a
+  // non-test database.
+  return isLocalTestDatabaseUrl(process.env.DATABASE_URL);
 }
 
 // Use test database for integration tests
@@ -190,10 +186,121 @@ describeWithDb("sync API (PostgreSQL)", () => {
     });
   });
 
+
+  it("serializes overlapping lesson updates without losing committed link metadata", async () => {
+    const concurrentLessonId = "33333333-3333-4333-8333-333333333333";
+    const withMetadata = {
+      clientBatchId: randomUUID(),
+      deviceId: randomUUID(),
+      lastSyncCursor: null,
+      mutations: [{
+        mutationId: randomUUID(),
+        entityType: "lesson_progress",
+        entityId: concurrentLessonId,
+        operation: "update",
+        payload: {
+          lessonId: concurrentLessonId,
+          status: "in_progress",
+          readingComplete: true,
+          lessonTitle: "Concurrent Lesson",
+          lessonHref: "/curriculum/00-setup-and-tooling/concurrent-lesson",
+          phaseSlug: "00-setup-and-tooling",
+          phaseNumber: 0,
+        },
+        baseRevision: 0,
+      }],
+    };
+    const withoutMetadata = {
+      clientBatchId: randomUUID(),
+      deviceId: randomUUID(),
+      lastSyncCursor: null,
+      mutations: [{
+        mutationId: randomUUID(),
+        entityType: "lesson_progress",
+        entityId: concurrentLessonId,
+        operation: "update",
+        payload: {
+          lessonId: concurrentLessonId,
+          status: "completed",
+          practiceComplete: true,
+          completedAt: "2026-10-18T09:00:00.000Z",
+        },
+        baseRevision: 1,
+      }],
+    };
+
+    const [a, b] = await Promise.all([
+      POST({ json: async () => withMetadata }),
+      POST({ json: async () => withoutMetadata }),
+    ]);
+    expect(a.status).toBe(200);
+    expect(b.status).toBe(200);
+
+    const rows = await dbModule.db.select().from(schema.userLessonProgress).where(and(
+      eq(schema.userLessonProgress.userId, TEST_USER_ID),
+      eq(schema.userLessonProgress.lessonKey, concurrentLessonId)
+    ));
+    expect(rows).toHaveLength(1);
+    expect(rows[0].status).toBe("completed");
+    expect(rows[0].readingComplete).toBe(true);
+    expect(rows[0].practiceComplete).toBe(true);
+    expect(rows[0].metadata).toMatchObject({
+      lessonTitle: "Concurrent Lesson",
+      lessonHref: "/curriculum/00-setup-and-tooling/concurrent-lesson",
+      phaseSlug: "00-setup-and-tooling",
+      phaseNumber: 0,
+    });
+  });
+
+  it("does not let a delayed duplicate roadmap upload overwrite a newer revision", async () => {
+    const postRoadmap = (revision: number, marker: string, updatedAt: string) => POST({ json: async () => ({
+      clientBatchId: randomUUID(),
+      deviceId: randomUUID(),
+      lastSyncCursor: null,
+      mutations: [{
+        mutationId: randomUUID(),
+        entityType: "roadmap_state",
+        entityId: "local-roadmap",
+        operation: "update",
+        payload: {
+          id: "local-roadmap",
+          state: { marker },
+          localRevision: revision,
+          updatedAt,
+        },
+        baseRevision: revision - 1,
+      }],
+    }) });
+
+    const newer = await postRoadmap(2, "newer", "2026-10-18T10:00:00.000Z");
+    expect(newer.status).toBe(200);
+    const staleDelayedDuplicate = await postRoadmap(1, "stale", "2026-10-18T09:00:00.000Z");
+    expect(staleDelayedDuplicate.status).toBe(200);
+
+    const rows = await dbModule.db.select().from(schema.roadmapState).where(eq(schema.roadmapState.userId, TEST_USER_ID));
+    expect(rows).toHaveLength(1);
+    expect(rows[0].state).toMatchObject({ marker: "newer" });
+    expect(rows[0].localRevision).toBe(2);
+  });
+
+
+  it("rejects a batch prepared for a different account even if the session changes after the client check", async () => {
+    const response = await POST({ json: async () => ({
+      clientBatchId: randomUUID(),
+      deviceId: randomUUID(),
+      accountUserId: "00000000-0000-4000-8000-0000000000ff",
+      accountEmail: "other@example.invalid",
+      mutations: [],
+    }) });
+    expect(response.status).toBe(401);
+    expect(await response.json()).toMatchObject({ accountMismatch: true });
+  });
+
   it("rejects requests without a session instead of trusting a client userId", async () => {
     authState.userId = null;
     const response = await POST({ json: async () => ({}) });
     expect(response.status).toBe(401);
     authState.userId = TEST_USER_ID;
+    authState.email = "phase4-sync-test@example.invalid";
   });
 });

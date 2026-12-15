@@ -4,8 +4,7 @@
   "title": "Evaluated RAG Application",
   "description": "Build a RAG assistant that ingests at least two document formats, performs retrieval with configurable chunking, evaluates retrieval quality on a fixed test set, exposes an API endpoint, and records latency and retrieval metrics in a repeatable report.",
   "level": "intermediate",
-  "source": "upstream",
-  "sourceUrl": "https://github.com/rohitg00/ai-engineering-from-scratch",
+  "source": "curriculum",
   "estimatedHours": 20,
   "phaseSlugs": ["11-llm-engineering"],
   "associatedOccurrences": [

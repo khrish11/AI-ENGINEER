@@ -32,11 +32,10 @@ export async function GET(
       learningObjectives: string[];
       estimatedMinutes: number;
       upstreamAttribution: {
-        repoUrl: string;
         commitSha: string;
-        sourceFileUrl: string;
         author: string;
         license: string;
+        notice: string;
       };
       markdownContent?: string;
       codeFiles?: Array<{

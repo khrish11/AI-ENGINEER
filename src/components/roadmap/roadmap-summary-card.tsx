@@ -25,7 +25,7 @@ export function RoadmapSummaryCard() {
   const weekView = useCurrentWeek(plan, completion);
   const progress = useRoadmapProgress(store, completion);
   const hasPlan = ready && plan && settings;
-  const nextLesson = hasPlan ? nextActionableItem(plan, completion.completed) : null;
+  const nextLesson = hasPlan ? nextActionableItem(plan, completion.completed, settings.manuallyExcluded) : null;
   const nextId = nextLesson?.occurrenceId;
   const [objective, setObjective] = useState<{ id: string; text: string } | null>(null);
   useEffect(() => {

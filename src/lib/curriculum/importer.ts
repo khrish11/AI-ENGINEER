@@ -12,6 +12,11 @@ import {
 import { eq, and } from "drizzle-orm";
 import { parseAllPhases } from "./parser";
 
+// The pinned snapshot is distributed inside this repository. This URL is
+// retained only as factual copyright/provenance metadata for the imported
+// third-party curriculum; it is not needed at runtime or in CI.
+const CURRICULUM_PROVENANCE_URL = "https://github.com/rohitg00/ai-engineering-from-scratch.git";
+
 export interface ImportOptions {
   repoPath: string;
   commitSha: string;
@@ -65,7 +70,7 @@ export async function importCurriculum(
     repoPath,
     commitSha,
     versionTag = "pinned-mvp",
-    sourceUrl = "https://github.com/rohitg00/ai-engineering-from-scratch.git",
+    sourceUrl = CURRICULUM_PROVENANCE_URL,
     authorAttribution = "Rohit Ghumare (MIT License)",
   } = options;
 
