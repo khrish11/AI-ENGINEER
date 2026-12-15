@@ -629,3 +629,7 @@ Branch `codex/frontend-ux-improvements`. Presentation-only; backend, sync, auth,
 ### Verification
 
 Baseline + after screenshots (`reports/ui-review/`, 1440/768/390 dark + light variants): 0 axe violations, 0px overflow. Typecheck, lint, 63 files / 515 Vitest, production build, 25 affected chromium e2e — all pass. Hosted checks green; isolated Preview READY. Not merged; not promoted.
+
+### Complete-site redesign wave 3
+
+Observatory motion tokens + instrument utilities (globals.css); procedural project art; eyebrow headers across all feature families; spatial-map/figure axe fixes. 33 affected e2e + 12 evidence captures clean.
