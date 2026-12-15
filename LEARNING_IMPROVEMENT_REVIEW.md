@@ -637,3 +637,7 @@ Observatory motion tokens + instrument utilities (globals.css); procedural proje
 ## Round-7 evidence correction
 
 Owner review of round-6 evidence identified harness defects: fixtures were populated in a disposable browser context (IndexedDB does not survive context close), so "populated" captures showed empty states. Round-7 harness populates through real product flows inside the single shared capture context and asserts populated UI before any capture. The corrected evidence surfaced genuine defects invisible in empty-state captures — a critical tablist aria violation and populated hydration CLS — which were fixed or documented. Lesson: evidence harnesses must validate their own preconditions; unpopulated or unauthenticated captures must fail hard, never produce plausible-looking output.
+
+## Round-8 evidence lessons
+
+Two evidence-harness truths surfaced: (1) browser layout-shift measurement must be done with populated data — empty states hide the staged-render defects that dominate real CLS; (2) product-flow fixtures must respect the product's own lifecycle — study sessions flush on React unmount, so fixtures must leave pages via client-side navigation, and analytics validity rules (>= 60s sessions) define what "populated" means for analytics evidence. Mutation sampling (element heights over time) proved far more effective at isolating staged rendering than shift-attribution alone.

@@ -634,3 +634,11 @@ Owner review corrected the harness: theme now switched through the real persiste
 - Populated evidence exposed and fixed: timeline-filter `tablist` role violation (critical) replaced with pressed-toggle group semantics; analytics heading-order resolved with real h2/h3; dashboard/roadmap loading skeletons mirror populated layout; dashboard async-objective height reserved.
 - Honest remainder: populated hydration CLS on dashboard (~0.12 mobile) and roadmap (~0.25 mobile) stems from staged IndexedDB/liveQuery resolution inserting small async fragments; the large single shifts are eliminated, the distributed remainder is documented in round7-results.json rather than hidden.
 - Server for captures: `node scripts/start-e2e-server.cjs` (injects matching AUTH_SECRET; start-playwright-server.cjs does NOT authenticate).
+
+## Round-8 CLS resolution (head 566c9c2)
+
+- Root cause of populated roadmap/dashboard CLS found by mutation sampling: `useToday()` resolved via useEffect after first paint, so the week view painted empty and re-rendered at full height (~500px -> ~1967px expansion). Resolved synchronously — safe because every consumer renders loading skeletons during SSR/hydration.
+- Skeletons mirror measured populated above-fold structure; hero reserve matches hydrated height; Saved badge width reserved.
+- Measured final CLS: dashboard 0.001 desktop / 0.034 mobile; roadmap 0.014 / 0.071 (target <= 0.1 everywhere met).
+- Analytics verified with a genuinely valid study session: sessions require >= 60s (MIN_VALID_SESSION_SECONDS); fixture dwells 65s on a real lesson and leaves via SPA navigation — full page.goto destroys the document without React unmount, so the session would never flush.
+- Full controlled vitest 515/515, hosted validate+e2e green on final head.
