@@ -19,6 +19,7 @@ export interface SpatialPhase {
 export function SpatialMap({ phases }: { phases: SpatialPhase[] }) {
   const [selected, setSelected] = React.useState<number | null>(null);
   const [use3d, setUse3d] = React.useState(false);
+  const [glFailed, setGlFailed] = React.useState(false);
   React.useEffect(() => {
     const q = window.matchMedia("(min-width: 900px) and (prefers-reduced-motion: no-preference)");
     const update = () => setUse3d(q.matches);
@@ -41,9 +42,10 @@ export function SpatialMap({ phases }: { phases: SpatialPhase[] }) {
   const action = "rgb(var(--action))";
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-      {use3d ? (
+      {use3d && !glFailed ? (
         <div className="relative">
-          <Map3D phases={phases} selected={selected} onSelect={setSelected} />
+          <Map3D phases={phases} selected={selected} onSelect={setSelected}
+            onUnavailable={() => setGlFailed(true)} />
           <p className="absolute bottom-2 left-3 font-mono text-[10px] text-muted-foreground">SEQUENCE EDGES · NOT PREREQUISITES — drag to orbit, scroll to zoom, click a node</p>
         </div>
       ) : (

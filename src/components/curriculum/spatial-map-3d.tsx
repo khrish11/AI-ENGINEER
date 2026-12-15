@@ -27,10 +27,12 @@ export default function SpatialMap3D({
   phases,
   selected,
   onSelect,
+  onUnavailable,
 }: {
   phases: SpatialPhase[];
   selected: number | null;
   onSelect: (index: number) => void;
+  onUnavailable: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const api = useRef<{ select: (i: number | null) => void } | null>(null);
@@ -43,7 +45,10 @@ export default function SpatialMap3D({
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" });
-    } catch { return; }
+    } catch {
+      onUnavailable();
+      return;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     element.appendChild(renderer.domElement);
 
@@ -136,7 +141,11 @@ export default function SpatialMap3D({
     });
     resize.observe(element);
     document.addEventListener("visibilitychange", resume);
-    const lost = (e: Event) => { e.preventDefault(); running = false; };
+    const lost = (e: Event) => {
+      e.preventDefault();
+      running = false;
+      onUnavailable();
+    };
     renderer.domElement.addEventListener("webglcontextlost", lost);
     resume();
     return () => {
@@ -150,7 +159,7 @@ export default function SpatialMap3D({
       ring.geometry.dispose(); (ring.material as THREE.Material).dispose();
       renderer.dispose(); renderer.domElement.remove(); api.current = null;
     };
-  }, [phases, onSelect]);
+  }, [phases, onSelect, onUnavailable]);
 
   useEffect(() => { api.current?.select(selected); }, [selected]);
 
