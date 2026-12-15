@@ -94,6 +94,7 @@ export default function SpatialMap3D({
       const texture = new THREE.CanvasTexture(canvas);
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
       sprite.scale.set(0.34, 0.34, 1);
+      sprite.userData.index = i;
       sprite.position.set(pos.x, pos.y + 0.33, pos.z);
       scene.add(sprite);
       return sprite;
@@ -123,8 +124,15 @@ export default function SpatialMap3D({
     const center = bounds.getCenter(new THREE.Vector3());
     const radius = Math.max(2.2, bounds.getSize(new THREE.Vector3()).length() / 2);
     controls.target.copy(center);
-    camera.position.set(center.x + radius * 1.05, center.y + radius * 0.95, center.z + radius * 1.35);
-    controls.minDistance = radius * 0.55; controls.maxDistance = radius * 2.4;
+    // Fit the full bounding sphere inside BOTH the vertical and horizontal
+    // frustum — narrower panels need more distance than the vertical fov alone.
+    const aspect0 = element.clientWidth / Math.max(1, element.clientHeight);
+    const vFov = THREE.MathUtils.degToRad(camera.fov) / 2;
+    const hFov = Math.atan(Math.tan(vFov) * aspect0);
+    const fit = (radius / Math.sin(Math.min(vFov, hFov))) * 1.08;
+    const dir = new THREE.Vector3(0.62, 0.55, 0.8).normalize();
+    camera.position.copy(center).addScaledVector(dir, fit);
+    controls.minDistance = fit * 0.35; controls.maxDistance = fit * 1.8;
     controls.update();
 
     const ray = new THREE.Raycaster();
@@ -134,7 +142,9 @@ export default function SpatialMap3D({
       const r = renderer.domElement.getBoundingClientRect();
       pointer.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(pointer, camera);
-      return ray.intersectObjects(nodes, false)[0] ?? null;
+      // Labels participate in picking so clicking a visible label selects
+      // ITS phase rather than whatever node happens to sit behind it.
+      return ray.intersectObjects([...nodes, ...labels], false)[0] ?? null;
     };
     // Drag-vs-click guard: orbiting must not select a node.
     let downX = 0, downY = 0;
@@ -148,7 +158,9 @@ export default function SpatialMap3D({
     let hovered: THREE.Mesh | null = null;
     const onMove = (e: PointerEvent) => {
       const hit = pickAt(e.clientX, e.clientY);
-      const mesh = (hit?.object as THREE.Mesh | undefined) ?? null;
+      renderer.domElement.style.cursor = hit ? "pointer" : "grab";
+      // Only node meshes get the hover lift — sprites must not rescale.
+      const mesh = hit && nodes.includes(hit.object as THREE.Mesh) ? (hit.object as THREE.Mesh) : null;
       if (mesh === hovered) return;
       if (hovered) {
         hovered.scale.setScalar(1);
@@ -159,7 +171,6 @@ export default function SpatialMap3D({
         hovered.scale.setScalar(1.18);
         (hovered.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.75;
       }
-      renderer.domElement.style.cursor = hovered ? "pointer" : "grab";
     };
     const baseEmissive = mats.map((m) => m.emissiveIntensity);
     renderer.domElement.style.cursor = "grab";
