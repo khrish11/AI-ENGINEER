@@ -141,6 +141,15 @@ describe("export/import", () => {
       expect((queue[0].payload as { lessonId?: string }).lessonId).toBe("lesson-fully-synced-backup");
     });
 
+
+    it("restores deleted bookmarks as delete mutations instead of resurrecting them", async () => {
+      const deleted = { id: "bookmark-deleted", resourceId: "r1", lessonId: null, projectId: null, targetType: "lesson", title: "Deleted", href: null, note: null, deletedAt: "2026-10-18T00:00:00.000Z", createdAt: "2026-10-17T00:00:00.000Z", updatedAt: "2026-10-18T00:00:00.000Z", localRevision: 2, syncStatus: "pending" };
+      const result = await importProgressFromObject({ schemaVersion: 1, app: "ai-engineer-os", exportedAt: "2026-10-18T00:00:00.000Z", data: { bookmarks: [deleted], syncQueue: [] } }, "replace");
+      expect(result.success).toBe(true);
+      const row = (await db.syncQueue.toArray()).find((q) => q.entityId === deleted.id);
+      expect(row?.operation).toBe("delete");
+    });
+
     it("never executes foreign unowned queue-only mutations while still regenerating uploads for restored records", async () => {
       const hiddenMutation = {
         id: "hidden-queue-row",

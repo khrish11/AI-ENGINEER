@@ -54,6 +54,14 @@ describe("guest -> account merge", () => {
   });
 
 
+
+  it("preserves cloud roadmap revision and timestamp during fresh restoration", async () => {
+    await performGuestAccountMerge({ roadmapState: { state: { marker: "cloud" }, localRevision: 7, updatedAt: "2026-10-18T00:00:00.000Z" } });
+    const restored = (await db.roadmapState.toArray())[0];
+    expect(restored?.localRevision).toBe(7);
+    expect(restored?.updatedAt).toBe("2026-10-18T00:00:00.000Z");
+  });
+
   it("fills missing canonical lesson metadata on an existing local record without overwriting valid local values", async () => {
     await lessonProgressRepo.upsert({
       lessonId: "metadata-fill-lesson",

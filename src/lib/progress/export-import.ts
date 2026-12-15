@@ -648,7 +648,7 @@ async function importBookmarks(
   for (const item of incoming) {
     const existing = mode === "merge" ? await db.bookmarks.get(item.id) : undefined;
     if (!existing) {
-      await putAndQueue(db.bookmarks, "bookmark", { ...item, syncStatus: "pending" });
+      await putAndQueue(db.bookmarks, "bookmark", { ...item, syncStatus: "pending" }, item.deletedAt ? "delete" : "update");
       continue;
     }
     // Deletion is authoritative via tombstones, never by absence.
@@ -802,13 +802,14 @@ async function importProjectSelfAssessments(
 async function putAndQueue<T extends { id: string; localRevision: number }>(
   table: { put: (item: T) => Promise<unknown> },
   entityType: string,
-  record: T
+  record: T,
+  operation: "create" | "update" | "delete" = "update"
 ) {
   await table.put(record);
   await syncQueue.enqueueInTransaction({
     entityType,
     entityId: record.id,
-    operation: "update",
+    operation,
     payload: record,
     baseRevision: record.localRevision,
   });

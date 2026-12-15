@@ -84,6 +84,9 @@ async function flushSyncQueueInternal(): Promise<
   if (eligible.length === 0) {
     return { skipped: "backoff" };
   }
+  // Keep every POST inside the transport schema limit; imported backups can
+  // legitimately regenerate more than 500 ordered mutations.
+  const batch = eligible.slice(0, 500);
 
   let auth;
   try {
@@ -110,7 +113,7 @@ async function flushSyncQueueInternal(): Promise<
     lastSyncCursor: metadata?.lastSyncCursor ?? null,
     accountEmail: profile.email ?? undefined,
     accountUserId: auth.user?.id ?? undefined,
-    mutations: eligible.map((item) => ({
+    mutations: batch.map((item) => ({
       mutationId: item.mutationId,
       entityType: item.entityType as never,
       entityId: item.entityId,
@@ -125,7 +128,7 @@ async function flushSyncQueueInternal(): Promise<
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   }).catch(async (cause) => {
-    for (const item of eligible) await syncQueue.recordFailure(item.id, item.mutationId, true);
+    for (const item of batch) await syncQueue.recordFailure(item.id, item.mutationId, true);
     throw cause;
   });
 
@@ -137,7 +140,7 @@ async function flushSyncQueueInternal(): Promise<
     // Only touch rows this batch still owns. If a newer mutation coalesced
     // into one while the request was in flight (its mutationId turned over),
     // leave it pending — a stale 5xx/4xx must not retry/fail fresh work.
-    for (const item of eligible) {
+    for (const item of batch) {
       await syncQueue.recordFailure(item.id, item.mutationId, response.status >= 500 || response.status === 429 || response.status === 408);
     }
     throw new Error(`Sync failed: ${response.status}`);
@@ -153,7 +156,7 @@ async function flushSyncQueueInternal(): Promise<
 
   const rejectedIds = new Set(json.rejected.map((r) => r.entityId));
   const acceptedIds = new Set(json.accepted);
-  const unacknowledged = eligible.filter((item) => !acceptedIds.has(item.entityId) && !rejectedIds.has(item.entityId));
+  const unacknowledged = batch.filter((item) => !acceptedIds.has(item.entityId) && !rejectedIds.has(item.entityId));
   if (unacknowledged.length > 0) {
     // A valid JSON response is not proof of persistence. Keep the entire batch
     // for an idempotent retry rather than dropping work the server omitted.

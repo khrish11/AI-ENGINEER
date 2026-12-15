@@ -649,7 +649,7 @@ export async function getCloudSnapshot(userId: string): Promise<CloudSnapshot> {
       updatedAt: row.updatedAt.toISOString(),
     })),
     roadmapState: roadmapRows[0]
-      ? { state: roadmapRows[0].state, updatedAt: roadmapRows[0].updatedAt.toISOString() }
+      ? { state: roadmapRows[0].state, localRevision: roadmapRows[0].localRevision, updatedAt: roadmapRows[0].updatedAt.toISOString() }
       : null,
   };
 }

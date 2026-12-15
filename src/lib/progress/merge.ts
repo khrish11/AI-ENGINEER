@@ -693,6 +693,8 @@ async function mergeRoadmap(cloudRoadmap: Record<string, unknown> | null) {
   if (local.length > 0) return;
   await db.roadmapState.put({
     ...localBase({ syncStatus: "synced" }),
+    localRevision: typeof cloudRoadmap.localRevision === "number" ? cloudRoadmap.localRevision : 1,
+    updatedAt: typeof cloudRoadmap.updatedAt === "string" ? cloudRoadmap.updatedAt : new Date().toISOString(),
     state: cloudRoadmap.state ?? cloudRoadmap,
   });
 }
