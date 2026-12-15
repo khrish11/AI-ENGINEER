@@ -118,6 +118,7 @@ export function AnalyticsPageClient() {
     <div className="container mx-auto px-4 md:px-6 py-6 md:py-8 space-y-6 max-w-7xl">
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-border">
         <div>
+          <p className="obs-eyebrow mb-1">Learning observatory · metrics</p>
           <h1 className="text-4xl font-semibold leading-tight tracking-[-0.055em] text-foreground">Analytics</h1>
           <p className="text-sm text-muted-foreground mt-1.5">
             Every number here is derived from your stored lesson, session, assessment and

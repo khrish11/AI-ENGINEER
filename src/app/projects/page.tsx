@@ -19,6 +19,7 @@ import { useAllProjectEvidence } from "@/hooks/useProjectEvidence";
 import { filterProjects, projectCatalog } from "@/lib/projects/catalog";
 import type { ProjectDefinition, ProjectLevel } from "@/lib/projects/schema";
 import { auditPrerequisites } from "@/lib/projects/completion";
+import { ProjectArt } from "@/components/projects/project-art";
 import { Clock, FolderKanban } from "lucide-react";
 
 const LEVELS: ProjectLevel[] = ["beginner", "intermediate", "advanced", "capstone"];
@@ -92,6 +93,7 @@ export default function ProjectsPage() {
       <div className="container mx-auto px-4 md:px-6 py-6 md:py-8 space-y-8 max-w-7xl">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-border">
           <div>
+            <p className="obs-eyebrow mb-1">Proof-of-work studio</p>
             <div className="flex items-center gap-2.5 mb-1.5">
               <h1 className="text-4xl font-semibold leading-tight tracking-[-0.055em] text-foreground">Project Studio</h1>
               <Badge variant="secondary">Proof-of-Work</Badge>
@@ -402,6 +404,7 @@ function ProjectCard({
   return (
     <Card variant="interactive" className="flex flex-col justify-between">
       <CardHeader className="pb-3">
+        <ProjectArt project={project} />
         <div className="flex items-center justify-between mb-2">
           <Badge variant={LEVEL_BADGE[project.level]} className="capitalize">
             {project.level}

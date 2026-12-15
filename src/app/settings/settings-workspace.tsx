@@ -317,6 +317,7 @@ export function SettingsWorkspace({ destination, initialTab = "account" }: { des
     <PageLayout>
       <div className="container mx-auto px-4 md:px-6 py-6 md:py-8 space-y-8 max-w-5xl">
         <div className="pb-4 border-b border-border">
+          <p className="obs-eyebrow mb-1">Device workspace</p>
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Settings</h1>
           <p className="text-sm text-muted-foreground mt-1">
             Manage your learning data, sync status, and account preferences.

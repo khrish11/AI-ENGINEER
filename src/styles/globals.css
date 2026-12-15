@@ -625,3 +625,71 @@
   height: 13px;
   border-left: 2px solid rgb(var(--depth) / .5);
 }
+/* ── Observatory motion + visual tokens ─────────────────────────────── */
+:root {
+  --obs-fast: 140ms;
+  --obs-normal: 220ms;
+  --obs-progress: 420ms;
+  --obs-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --obs-ease-inout: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --obs-fast: 0ms;
+    --obs-normal: 0ms;
+    --obs-progress: 0ms;
+  }
+}
+
+/* Technical eyebrow label used across instrument panels and headers. */
+.obs-eyebrow {
+  font-family: ui-monospace, monospace;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: rgb(var(--depth));
+}
+
+/* Instrument panel — bordered technical surface with header/footer chrome. */
+.obs-instrument {
+  border: 1px solid rgb(var(--border));
+  border-radius: var(--radius-content);
+  background: rgb(var(--surface) / 0.6);
+  overflow: hidden;
+}
+
+.obs-inst-head,
+.obs-inst-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.625rem 0.875rem;
+}
+
+.obs-inst-head {
+  border-bottom: 1px solid rgb(var(--border) / 0.6);
+}
+
+.obs-inst-foot {
+  border-top: 1px solid rgb(var(--border) / 0.6);
+}
+
+/* Genuine progress fill animation — animates toward real values only. */
+[role="progressbar"] > div,
+.obs-fill {
+  transition: width var(--obs-progress) var(--obs-ease-out);
+}
+
+/* Bounded content entry — opacity + 4px rise, no loading gate. */
+@media (prefers-reduced-motion: no-preference) {
+  .obs-enter {
+    animation: obs-enter var(--obs-normal) var(--obs-ease-out) both;
+  }
+  @keyframes obs-enter {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+}

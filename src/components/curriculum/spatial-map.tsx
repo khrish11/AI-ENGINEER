@@ -30,7 +30,7 @@ export function SpatialMap({ phases }: { phases: SpatialPhase[] }) {
   const action = "rgb(var(--action))";
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-      <div className="rounded-lg border border-border bg-surface/50 p-3 overflow-x-auto" role="img"
+      <div className="rounded-lg border border-border bg-surface/50 p-3 overflow-x-auto" role="region" tabIndex={0}
         aria-label="Spatial map of the curriculum sequence. Edges show phase order, not prerequisites. Use the adjacent list to select a phase.">
         <svg viewBox="0 0 700 340" className="min-w-[540px] w-full h-auto">
           {[-1, 0, 1, 2, 3, 4].map((r) => (

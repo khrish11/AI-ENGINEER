@@ -38,6 +38,7 @@ export default function PracticePage() {
     <PageLayout>
       <div className="container mx-auto px-4 md:px-6 py-6 md:py-8 space-y-6 max-w-4xl">
         <header className="pb-5 border-b border-border">
+          <p className="obs-eyebrow mb-1">Practice lab · checkpoints</p>
           <div className="flex items-center gap-2.5 mb-1.5">
             <h1 className="text-4xl font-semibold leading-tight tracking-[-0.055em] text-foreground">Practice Checkpoints</h1>
             <Badge variant="secondary">Assessments</Badge>

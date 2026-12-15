@@ -13,8 +13,16 @@ export interface MarkdownViewerProps {
 }
 
 export function MarkdownViewer({ content }: MarkdownViewerProps) {
+  const rootRef = React.useRef<HTMLDivElement>(null);
+  // Scrollable KaTeX display blocks need keyboard focus to satisfy
+  // scrollable-region-focusable; KaTeX owns their markup so tabIndex is set here.
+  React.useEffect(() => {
+    rootRef.current
+      ?.querySelectorAll<HTMLElement>(".katex-display")
+      .forEach((el) => { el.tabIndex = 0; });
+  }, [content]);
   return (
-    <div className="min-w-0 space-y-4 break-words text-base leading-[1.8] text-foreground selection:bg-accent-cyan/20 [&_.katex-display]:overflow-x-auto [&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-muted [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[0.9em]">
+    <div ref={rootRef} className="min-w-0 space-y-4 break-words text-base leading-[1.8] text-foreground selection:bg-accent-cyan/20 [&_.katex-display]:overflow-x-auto [&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-muted [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[0.9em]">
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
         rehypePlugins={[rehypeKatex]}
@@ -65,7 +73,7 @@ export function MarkdownViewer({ content }: MarkdownViewerProps) {
             return <CodeBlock code={children.props.children.replace(/\n$/, "")} className={children.props.className} />;
           },
           table: ({ children }) => (
-            <div className="overflow-x-auto my-4 border border-border rounded-lg">
+            <div className="overflow-x-auto my-4 border border-border rounded-lg" tabIndex={0}>
               <table className="w-full text-sm text-left">{children}</table>
             </div>
           ),
