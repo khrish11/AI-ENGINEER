@@ -73,7 +73,7 @@ export default function DashboardPage() {
           <h1>Dashboard</h1>
           <Link href="/saved" className={styles.outlineLink}>
             <Bookmark size={16} aria-hidden="true" /> Saved
-            {!bookmarksLoading && !bookmarksError && <span className={styles.inlineCount}>{bookmarks.length}</span>}
+            <span className={styles.inlineCount}>{!bookmarksLoading && !bookmarksError ? bookmarks.length : ""}</span>
           </Link>
         </header>
 

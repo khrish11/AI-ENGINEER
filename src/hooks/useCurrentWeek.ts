@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { todayIso } from "@/lib/roadmap/dates";
 import { currentWeek } from "@/lib/roadmap/scheduler";
 import type { CompletionSets } from "@/lib/roadmap/progress";
@@ -26,12 +26,15 @@ export interface CurrentWeekView {
   upcomingWeeks: RoadmapWeek[];
 }
 
-/** Today's date, resolved after mount so server and client markup agree. */
+/**
+ * Today's date. Both consumers (roadmap page, dashboard summary card) render a
+ * loading skeleton during SSR and initial hydration, so resolving the date
+ * synchronously cannot produce a hydration mismatch — and it prevents the
+ * week view from rendering an empty first pass that must be repainted when
+ * the effect-fired date arrives (a measured source of layout shift).
+ */
 export function useToday(): string | null {
-  const [today, setToday] = useState<string | null>(null);
-  useEffect(() => {
-    setToday(todayIso());
-  }, []);
+  const [today] = useState<string | null>(() => (typeof window === "undefined" ? null : todayIso()));
   return today;
 }
 

@@ -131,14 +131,17 @@ export function RoadmapPageClient() {
 
   if (loading) {
     return (
-      <div className="space-y-4" aria-busy="true">
-        <div className="h-24 rounded-xl bg-muted animate-pulse" />
-        <div className="h-80 md:h-64 rounded-xl bg-muted animate-pulse" />
-        <div className="space-y-2" aria-hidden="true">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-16 rounded-xl bg-muted/60 animate-pulse" />
-          ))}
-        </div>
+      <div className="space-y-6" aria-busy="true">
+        {/*
+          Mirrors the populated layout's above-the-fold structure: track card,
+          stats strip, then the current-week card. The week card intentionally
+          extends past the viewport bottom in both states, so content below it
+          can never contribute layout shift; only the heights of the first two
+          blocks affect the swap, and they match the measured populated layout.
+        */}
+        <div className="h-[230px] md:h-[110px] rounded-xl bg-muted animate-pulse" />
+        <div className="h-[74px] rounded-xl bg-muted/70 animate-pulse" />
+        <div className="h-[1000px] rounded-xl bg-muted animate-pulse" />
       </div>
     );
   }
