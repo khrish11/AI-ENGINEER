@@ -18,10 +18,10 @@
 .nav a, .footerLinks a { color: var(--quiet); font-weight: 500; }
 .nav a, .account, .footerLinks a { font-size: 14px; min-height: 44px; align-content: center; }
 .account { border: 1px solid var(--hairline); border-radius: var(--radius-control); gap: 12px; padding-inline: 18px; }
-.hero .frame { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(16px, 3.7vw, 66px); padding-block: clamp(46px, 5vw, 90px); }
+.hero .frame { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: center; gap: clamp(16px, 3.7vw, 66px); padding-block: clamp(46px, 5vw, 90px); }
 .heroCopy { position: relative; }
 .hero h1, .index h2 { font-weight: 530; letter-spacing: -.067em; }
-.hero h1 { font-size: clamp(57px, 6.05vw, 100px); line-height: 1.015; }
+.hero h1 { font-size: clamp(50px, 5.7vw, 94px); line-height: 1.02; }
 .hero em, .index em { font-family: inherit; font-weight: 500; font-style: normal; letter-spacing: -.063em; }
 .hero em { color: var(--chalk); }
 .intro { max-width: 45ch; color: var(--quiet); font-size: clamp(16px, 1.3vw, 19px); line-height: 1.62; margin-top: 24px; }
@@ -31,8 +31,21 @@
 .secondary { color: var(--chalk); }
 .primary:hover { background: var(--ice); filter: brightness(1.08); }
 .nav a:hover, .secondary:hover, .account:hover, .footerLinks a:hover { color: var(--ice); }
-.figure { min-width: 0; position: relative; padding: 18px; border: 1px solid var(--hairline); border-radius: var(--radius-data); background: rgb(var(--surface)); }
-.figureHeader { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+.figure {
+  min-width: 0; position: relative; padding: 12px;
+  border: 1px solid var(--hairline); border-radius: var(--radius-data);
+  background:
+    radial-gradient(120% 90% at 70% 10%, rgb(var(--accent-cyan) / .09), transparent 55%),
+    radial-gradient(90% 80% at 20% 95%, rgb(var(--action) / .08), transparent 60%),
+    rgb(var(--surface));
+}
+.figureHeader {
+  position: absolute; z-index: 2; top: 12px; left: 12px; right: 12px;
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+  padding: 8px 10px; border-radius: var(--radius-control);
+  background: rgb(var(--surface) / .78); backdrop-filter: blur(6px);
+  border: 1px solid rgb(var(--border) / .6);
+}
 .figureTitle { color: var(--chalk); font-size: 15px; font-weight: 600; }
 .figureMeta { display: flex; align-items: center; gap: 14px; }
 .legend { display: flex; align-items: center; gap: 7px; color: var(--quiet); font-size: 13px; }

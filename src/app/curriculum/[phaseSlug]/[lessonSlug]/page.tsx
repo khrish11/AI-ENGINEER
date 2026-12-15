@@ -14,6 +14,7 @@ import { ResourceList } from "@/components/resources/resource-list";
 import {
   LessonOverviewProgress,
   LessonProgressControls,
+  LessonProgressDisclosure,
 } from "@/components/curriculum/lesson-progress-controls";
 import { LessonProjectsPanel } from "@/components/curriculum/lesson-projects-panel";
 import { getLessonDetails, getPhaseDetails } from "@/lib/curriculum/service";
@@ -131,16 +132,17 @@ export default async function LessonPage({ params, searchParams }: LessonPagePro
         </header>
 
         <div className="grid min-w-0 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_16.5rem]">
-          <aside aria-labelledby="lesson-activity" className="min-w-0 space-y-4 border-t border-border pt-5 xl:col-start-2 xl:row-start-1 xl:border-l xl:border-t-0 xl:pl-6 xl:pt-0">
-            <h2 id="lesson-activity" className="text-base font-semibold tracking-tight">Your progress</h2>
-            <LessonProgressControls
-              lessonId={lesson.id}
-              title={lesson.title}
-              phaseSlug={phaseSlug}
-              phaseNumber={lesson.phaseNumber}
-              href={lessonHref}
-              availability={availability}
-            />
+          <aside aria-labelledby="lesson-activity" className="min-w-0 border-t border-border pt-3 xl:col-start-2 xl:row-start-1 xl:border-l xl:border-t-0 xl:pl-6 xl:pt-0">
+            <LessonProgressDisclosure headingId="lesson-activity" title="Your progress">
+              <LessonProgressControls
+                lessonId={lesson.id}
+                title={lesson.title}
+                phaseSlug={phaseSlug}
+                phaseNumber={lesson.phaseNumber}
+                href={lessonHref}
+                availability={availability}
+              />
+            </LessonProgressDisclosure>
           </aside>
 
           <Tabs defaultValue={initialTab} className="min-w-0 gap-5 xl:col-start-1 xl:row-start-1">

@@ -232,6 +232,46 @@ export function LessonProgressControls({
   );
 }
 
+/**
+ * Collapsible "Your progress" panel. On viewports below xl the secondary
+ * controls start collapsed so the lesson workspace sits above the fold;
+ * on xl the panel is pinned open as the reading-rail sidebar. The `open`
+ * attribute is uncontrolled — React never owns it, the effect only syncs
+ * the initial state to the viewport, and native summary toggling keeps working.
+ */
+export function LessonProgressDisclosure({
+  headingId,
+  title,
+  children,
+}: {
+  headingId: string;
+  title: string;
+  children: React.ReactNode;
+}) {
+  const ref = React.useRef<HTMLDetailsElement>(null);
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const q = window.matchMedia("(min-width: 1280px)");
+    const sync = () => { el.open = q.matches; };
+    sync();
+    q.addEventListener("change", sync);
+    return () => q.removeEventListener("change", sync);
+  }, []);
+  return (
+    <details ref={ref} className="group/progress">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+        <h2 id={headingId} className="text-base font-semibold tracking-tight">{title}</h2>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+          className="h-4 w-4 text-muted-foreground transition-transform group-open/progress:rotate-180 xl:hidden">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </summary>
+      <div className="space-y-4 pt-4">{children}</div>
+    </details>
+  );
+}
+
 export function LessonOverviewProgress({
   lessonId,
   availability,

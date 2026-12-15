@@ -77,7 +77,7 @@ export function CourseEntrance() {
         <section className={styles.hero}>
           <div className={styles.frame}>
             <div className={styles.heroCopy}>
-              <h1>Your workspace for<br /><em>mastering AI engineering.</em></h1>
+              <h1><em>Master AI engineering.</em></h1>
               <p className={styles.intro}>Build the mathematical foundations, implement real AI systems and develop practical engineering skills through a structured learning path.</p>
               <div className={styles.actions}>
                 <Link className={styles.primary} href={signedIn ? "/dashboard" : "/settings?callbackUrl=/dashboard#account"} data-testid={signedIn ? "landing-dashboard-hero-cta" : undefined}>{signedIn ? "Open dashboard" : "Start learning"} <ArrowRight size={18} aria-hidden="true" /></Link>

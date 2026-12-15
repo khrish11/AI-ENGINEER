@@ -103,7 +103,7 @@
 
 .landscape-canvas {
   width: 100%;
-  height: clamp(270px, 30vw, 420px);
+  height: clamp(340px, 34vw, 540px);
   cursor: grab;
 }
 
@@ -675,6 +675,25 @@
 
 .obs-inst-foot {
   border-top: 1px solid rgb(var(--border) / 0.6);
+}
+
+/* Instrument ruler tick-strip — technical calibration edge for panel heads. */
+.obs-ruler {
+  height: 7px;
+  background-image: repeating-linear-gradient(
+    to right,
+    rgb(var(--depth) / 0.5) 0 1px,
+    transparent 1px 9px
+  );
+  background-size: 100% 3px;
+  background-repeat: no-repeat;
+  background-position: bottom;
+}
+
+/* Metric emphasis — tabular instrument readout. */
+.obs-readout {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
 }
 
 /* Genuine progress fill animation — animates toward real values only. */

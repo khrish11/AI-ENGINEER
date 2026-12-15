@@ -54,29 +54,49 @@ export default function SpatialMap3D({
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-    camera.position.set(4.6, 4.4, 6.4);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableZoom = true; controls.enablePan = false;
-    controls.minDistance = 4; controls.maxDistance = 11;
     controls.minPolarAngle = 0.35; controls.maxPolarAngle = Math.PI / 2.15;
-    controls.target.set(0, 0.4, 0); controls.update();
 
-    scene.add(new THREE.HemisphereLight(0xbfe8e0, 0x2a2016, 1.9));
-    const key = new THREE.DirectionalLight(0xfff2dd, 1.6); key.position.set(2, 5, 3); scene.add(key);
+    // Three-point observatory lighting: cool sky fill, warm key, teal back-rim
+    // so node silhouettes read against the ground plane.
+    scene.add(new THREE.HemisphereLight(0xcfeae4, 0x33291b, 1.6));
+    const key = new THREE.DirectionalLight(0xfff0d8, 2.1); key.position.set(2.5, 5.5, 3); scene.add(key);
+    const rim = new THREE.DirectionalLight(0x63d8c6, 1.1); rim.position.set(-3.5, 2.5, -4); scene.add(rim);
 
     // Ground technical grid.
     const grid = new THREE.GridHelper(9, 18, 0x3d382d, 0x2a2620);
     grid.position.y = -0.02; scene.add(grid);
 
     const positions = phases.map((_, i) => nodePosition(i));
-    const sphere = new THREE.SphereGeometry(0.16, 20, 14);
+    const sphere = new THREE.SphereGeometry(0.19, 24, 16);
     const mats = phases.map((p) => new THREE.MeshStandardMaterial({
-      color: COLORS[p.status], roughness: 0.4, metalness: 0.15,
-      transparent: p.status === "upcoming", opacity: p.status === "upcoming" ? 0.55 : 1,
+      color: COLORS[p.status], roughness: 0.35, metalness: 0.2,
+      emissive: COLORS[p.status], emissiveIntensity: p.status === "current" ? 0.55 : p.status === "upcoming" ? 0.04 : 0.22,
+      transparent: p.status === "upcoming", opacity: p.status === "upcoming" ? 0.6 : 1,
     }));
     const nodes = positions.map((pos, i) => {
       const m = new THREE.Mesh(sphere, mats[i]);
       m.position.copy(pos); m.userData.index = i; scene.add(m); return m;
+    });
+
+    // Phase-number sprite labels — canvas-drawn, always legible against the grid.
+    const labels: THREE.Sprite[] = positions.map((pos, i) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 96; canvas.height = 96;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.font = "600 44px ui-monospace, monospace";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillStyle = phases[i].status === "current" ? "#f5c878" : phases[i].status === "completed" ? "#9fe8dd" : "#8a857a";
+        ctx.fillText(String(phases[i].number).padStart(2, "0"), 48, 52);
+      }
+      const texture = new THREE.CanvasTexture(canvas);
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
+      sprite.scale.set(0.34, 0.34, 1);
+      sprite.position.set(pos.x, pos.y + 0.33, pos.z);
+      scene.add(sprite);
+      return sprite;
     });
 
     // Sequence edges — curriculum order, not prerequisites.
@@ -98,17 +118,54 @@ export default function SpatialMap3D({
     );
     ring.rotation.x = Math.PI / 2; ring.visible = false; scene.add(ring);
 
+    // Camera framing derived from the actual node layout, not constants.
+    const bounds = new THREE.Box3().setFromPoints(positions);
+    const center = bounds.getCenter(new THREE.Vector3());
+    const radius = Math.max(2.2, bounds.getSize(new THREE.Vector3()).length() / 2);
+    controls.target.copy(center);
+    camera.position.set(center.x + radius * 1.05, center.y + radius * 0.95, center.z + radius * 1.35);
+    controls.minDistance = radius * 0.55; controls.maxDistance = radius * 2.4;
+    controls.update();
+
     const ray = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
-    const camTarget = new THREE.Vector3(0, 0.4, 0);
-    const onPointer = (e: PointerEvent) => {
+    const camTarget = center.clone();
+    const pickAt = (clientX: number, clientY: number) => {
       const r = renderer.domElement.getBoundingClientRect();
-      pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      pointer.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(pointer, camera);
-      const hit = ray.intersectObjects(nodes, false)[0];
+      return ray.intersectObjects(nodes, false)[0] ?? null;
+    };
+    // Drag-vs-click guard: orbiting must not select a node.
+    let downX = 0, downY = 0;
+    const onDown = (e: PointerEvent) => { downX = e.clientX; downY = e.clientY; };
+    const onPointer = (e: PointerEvent) => {
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+      const hit = pickAt(e.clientX, e.clientY);
       if (hit) onSelect(hit.object.userData.index as number);
     };
+    // Hover affordance: pointer cursor + node scale/emissive lift.
+    let hovered: THREE.Mesh | null = null;
+    const onMove = (e: PointerEvent) => {
+      const hit = pickAt(e.clientX, e.clientY);
+      const mesh = (hit?.object as THREE.Mesh | undefined) ?? null;
+      if (mesh === hovered) return;
+      if (hovered) {
+        hovered.scale.setScalar(1);
+        (hovered.material as THREE.MeshStandardMaterial).emissiveIntensity = baseEmissive[hovered.userData.index as number];
+      }
+      hovered = mesh;
+      if (hovered) {
+        hovered.scale.setScalar(1.18);
+        (hovered.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.75;
+      }
+      renderer.domElement.style.cursor = hovered ? "pointer" : "grab";
+    };
+    const baseEmissive = mats.map((m) => m.emissiveIntensity);
+    renderer.domElement.style.cursor = "grab";
+    renderer.domElement.addEventListener("pointerdown", onDown);
     renderer.domElement.addEventListener("pointerup", onPointer);
+    renderer.domElement.addEventListener("pointermove", onMove);
 
     api.current = {
       select: (i) => {
@@ -116,7 +173,7 @@ export default function SpatialMap3D({
         if (i !== null) {
           ring.position.copy(positions[i]);
           camTarget.copy(positions[i]);
-        } else camTarget.set(0, 0.4, 0);
+        } else camTarget.copy(center);
       },
     };
     api.current.select(selRef.current);
@@ -152,9 +209,15 @@ export default function SpatialMap3D({
       running = false; cancelAnimationFrame(frame);
       resize.disconnect(); controls.dispose();
       document.removeEventListener("visibilitychange", resume);
+      renderer.domElement.removeEventListener("pointerdown", onDown);
       renderer.domElement.removeEventListener("pointerup", onPointer);
+      renderer.domElement.removeEventListener("pointermove", onMove);
       renderer.domElement.removeEventListener("webglcontextlost", lost);
       sphere.dispose(); mats.forEach((m) => m.dispose());
+      labels.forEach((sprite) => {
+        (sprite.material as THREE.SpriteMaterial).map?.dispose();
+        (sprite.material as THREE.SpriteMaterial).dispose();
+      });
       edgeGeom.dispose(); edgeMat.dispose();
       ring.geometry.dispose(); (ring.material as THREE.Material).dispose();
       renderer.dispose(); renderer.domElement.remove(); api.current = null;

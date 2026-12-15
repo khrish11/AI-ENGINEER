@@ -169,7 +169,13 @@ export function AnalyticsPageClient() {
 
         {/* ------------------------- Overview ------------------------- */}
         <TabsContent value="overview" className="mt-6 space-y-6">
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="obs-instrument">
+            <div className="obs-inst-head">
+              <span className="obs-eyebrow">Primary metrics</span>
+              <span className="font-mono text-[10px] text-muted-foreground">DERIVED FROM REAL RECORDS</span>
+            </div>
+            <div className="obs-ruler mx-3.5" aria-hidden="true" />
+            <div className="grid gap-3 p-3.5 sm:grid-cols-2 lg:grid-cols-4">
             <MetricCard
               label="Lessons completed"
               value={overview.lessonsCompleted.toString()}
@@ -193,6 +199,10 @@ export function AnalyticsPageClient() {
               value={streaks ? `${streaks.currentStreak}d` : "—"}
               hint={`A study day = ≥ ${streaks?.minSessionMinutes ?? 10} min of recorded sessions`}
             />
+            </div>
+            <div className="obs-inst-foot">
+              <span className="text-[11px] text-muted-foreground">Counts exclude invalid or partial sessions.</span>
+            </div>
           </div>
 
           <details className="rounded-lg border border-border bg-surface/50">
@@ -225,14 +235,20 @@ export function AnalyticsPageClient() {
 
           <div className="grid gap-6 lg:grid-cols-2">
             <CompletionVelocity lessons={bundle?.sources.lessons ?? []} periodStart={new Date(periodStart)} />
-            <div className="border-t border-border py-6">
-              <h3 className="text-lg font-semibold">Daily study time</h3>
-              <p className="mt-1 text-sm text-muted-foreground mb-5">
-                {study && study.stats.sessionCount > 0
-                  ? `Total ${formatStudyTime(study.stats.totalSeconds)} across ${study.stats.sessionCount} recorded sessions.`
-                  : "Recorded study sessions per day."}
-              </p>
-              <DailyStudyChart daily={study?.stats.daily ?? []} />
+            <div className="obs-instrument">
+              <div className="obs-inst-head">
+                <span className="text-base font-semibold">Daily study time</span>
+                <span className="obs-eyebrow">Sessions</span>
+              </div>
+              <div className="obs-ruler mx-3.5" aria-hidden="true" />
+              <div className="p-3.5">
+                <p className="mt-1 text-sm text-muted-foreground mb-5">
+                  {study && study.stats.sessionCount > 0
+                    ? `Total ${formatStudyTime(study.stats.totalSeconds)} across ${study.stats.sessionCount} recorded sessions.`
+                    : "Recorded study sessions per day."}
+                </p>
+                <DailyStudyChart daily={study?.stats.daily ?? []} />
+              </div>
             </div>
           </div>
 
@@ -529,7 +545,7 @@ function MetricCard({ label, value, hint }: { label: string; value: string; hint
     <Card variant="data">
       <CardHeader className="p-4 pb-1.5">
         <CardDescription className="text-xs font-medium">{label}</CardDescription>
-        <CardTitle className="font-mono text-2xl font-semibold tracking-tight">{value}</CardTitle>
+        <CardTitle className="obs-readout font-mono text-2xl font-semibold tracking-tight">{value}</CardTitle>
       </CardHeader>
       <CardContent className="p-4 pt-0 text-xs text-muted-foreground">{hint}</CardContent>
     </Card>

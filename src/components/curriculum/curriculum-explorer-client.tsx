@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { BookOpen, CheckCircle, Clock, GitCommit, Search, X } from "lucide-react";
+import { BookOpen, CheckCircle, ChevronDown, Clock, GitCommit, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useRoadmapSnapshot } from "@/hooks/useRoadmapSnapshot";
 import { nextActionableItem } from "@/lib/roadmap/next-action";
@@ -40,6 +40,16 @@ export function CurriculumExplorerClient({
   const [collapsed, setCollapsed] = React.useState<string[]>([]);
   const [preferencesReady, setPreferencesReady] = React.useState(false);
   const [jumpRequested, setJumpRequested] = React.useState(false);
+  // Compact toolbar on small screens: secondary bulk actions collapse into a
+  // disclosure so the tier pills and count stay reachable without scrolling.
+  const [compactTools, setCompactTools] = React.useState(false);
+  React.useEffect(() => {
+    const q = window.matchMedia("(max-width: 639px)");
+    const update = () => setCompactTools(q.matches);
+    update();
+    q.addEventListener("change", update);
+    return () => q.removeEventListener("change", update);
+  }, []);
 
   const phaseCounts = React.useMemo(() => {
     const map = new Map<string, { started: number; completed: number }>();
@@ -154,26 +164,49 @@ export function CurriculumExplorerClient({
           </div>
         </div>
 
-        <div className="mb-5 space-y-3 rounded-2xl border border-border bg-card p-4" role="group" aria-label="Curriculum controls">
+        <div className="mb-5 space-y-3 rounded-2xl border border-border bg-card p-3 sm:p-4" role="group" aria-label="Curriculum controls">
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by tier">
             {["all", "foundations", "intermediate", "advanced", "mastery"].map((tier) => (
               <button key={tier} type="button" aria-pressed={selectedTier === tier} onClick={() => setSelectedTier(tier)}
-                className={`min-h-10 rounded-full border px-4 text-sm font-medium capitalize transition-colors ${selectedTier === tier ? "border-accent-cyan bg-accent-cyan text-[rgb(var(--action-foreground))]" : "border-border bg-transparent text-muted-foreground hover:border-foreground/50 hover:text-foreground"}`}>
+                className={`min-h-9 sm:min-h-10 rounded-full border px-3 sm:px-4 text-xs sm:text-sm font-medium capitalize transition-colors ${selectedTier === tier ? "border-accent-cyan bg-accent-cyan text-[rgb(var(--action-foreground))]" : "border-border bg-transparent text-muted-foreground hover:border-foreground/50 hover:text-foreground"}`}>
                 {tier}
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Phase navigation">
-            <button type="button" disabled={!currentPhase} onClick={() => {
-              resetFilters();
-              setView("list");
-              setCollapsed(values => values.filter(slug => slug !== currentPhase));
-              setJumpRequested(true);
-            }} className="min-h-11 rounded border border-accent-cyan/40 bg-accent-cyan/10 px-3 text-sm font-medium text-accent-cyan disabled:opacity-50">Jump to My Phase</button>
-            <button type="button" onClick={() => setCollapsed([])} className="min-h-11 rounded border border-border px-3 text-sm">Expand All</button>
-            <button type="button" onClick={() => setCollapsed(initialPhases.map(phase => phase.slug))} className="min-h-11 rounded border border-border px-3 text-sm">Collapse All</button>
-            <button type="button" onClick={() => setCollapsed(initialPhases.filter(phase => phase.lessonCount > 0 && (phaseCounts.get(phase.slug)?.completed ?? 0) >= phase.lessonCount).map(phase => phase.slug))} className="min-h-11 rounded border border-border px-3 text-sm">Collapse completed phases</button>
-          </div>
+          {(() => {
+            const jumpButton = (
+              <button type="button" disabled={!currentPhase} onClick={() => {
+                resetFilters();
+                setView("list");
+                setCollapsed(values => values.filter(slug => slug !== currentPhase));
+                setJumpRequested(true);
+              }} className="min-h-10 sm:min-h-11 rounded border border-accent-cyan/40 bg-accent-cyan/10 px-3 text-sm font-medium text-accent-cyan disabled:opacity-50">Jump to My Phase</button>
+            );
+            const bulkGroup = (
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Expand and collapse phases">
+                <button type="button" onClick={() => setCollapsed([])} className="min-h-10 sm:min-h-11 rounded border border-border px-3 text-sm">Expand All</button>
+                <button type="button" onClick={() => setCollapsed(initialPhases.map(phase => phase.slug))} className="min-h-10 sm:min-h-11 rounded border border-border px-3 text-sm">Collapse All</button>
+                <button type="button" onClick={() => setCollapsed(initialPhases.filter(phase => phase.lessonCount > 0 && (phaseCounts.get(phase.slug)?.completed ?? 0) >= phase.lessonCount).map(phase => phase.slug))} className="min-h-10 sm:min-h-11 rounded border border-border px-3 text-sm">Collapse completed phases</button>
+              </div>
+            );
+            return compactTools ? (
+              <>
+                {jumpButton}
+                <details className="group/tools">
+                  <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 text-sm font-medium text-muted-foreground [&::-webkit-details-marker]:hidden">
+                    Phase tools
+                    <ChevronDown aria-hidden="true" size={15} className="transition-transform group-open/tools:rotate-180" />
+                  </summary>
+                  <div className="pt-2">{bulkGroup}</div>
+                </details>
+              </>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Phase navigation">
+                {jumpButton}
+                {bulkGroup}
+              </div>
+            );
+          })()}
           <div className="flex min-h-8 items-center justify-between gap-4 border-t border-border/60 pt-3">
             <p role="status" className="text-sm text-muted-foreground">
               {filteredPhases.length} of {initialPhases.length} phases

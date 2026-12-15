@@ -48,6 +48,11 @@ test.describe("Roadmap journey — New learner", () => {
     await expect(continueLesson).toHaveAttribute("href", `${expectedResumeUrl.pathname}${expectedResumeUrl.search}`);
     await continueLesson.click();
     await expect(page).toHaveURL(expectedResumeUrl.href, { timeout: 30_000 });
+    // Below xl the secondary progress panel starts collapsed by design;
+    // expand it before exercising the controls it contains.
+    if ((page.viewportSize()?.width ?? 1280) < 1280) {
+      await page.locator("summary", { hasText: "Your progress" }).click();
+    }
     await expect(page.getByTestId("mark-reading-complete")).toBeVisible();
   });
 
