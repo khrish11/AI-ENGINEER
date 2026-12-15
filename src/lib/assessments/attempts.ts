@@ -31,24 +31,26 @@ export async function recordAssessmentAttempt(input: {
     submittedAt: now,
     attemptNumber,
   };
-  await db.quizAttempts.put(record);
-  await syncQueue.enqueue({
-    entityType: "quiz_attempt",
-    entityId: record.id,
-    operation: "create",
-    payload: {
-      attemptId: record.attemptId,
-      quizId: record.quizId,
-      lessonId: record.lessonId,
-      score: record.score,
-      maxScore: record.maxScore,
-      percentage: record.percentage,
-      startedAt: record.startedAt,
-      submittedAt: record.submittedAt,
-      attemptNumber: record.attemptNumber,
-      answers: record.answers,
-    },
-    baseRevision: record.localRevision,
+  await db.transaction("rw", [db.quizAttempts, db.syncQueue], async () => {
+    await db.quizAttempts.put(record);
+    await syncQueue.enqueueInTransaction({
+      entityType: "quiz_attempt",
+      entityId: record.id,
+      operation: "create",
+      payload: {
+        attemptId: record.attemptId,
+        quizId: record.quizId,
+        lessonId: record.lessonId,
+        score: record.score,
+        maxScore: record.maxScore,
+        percentage: record.percentage,
+        startedAt: record.startedAt,
+        submittedAt: record.submittedAt,
+        attemptNumber: record.attemptNumber,
+        answers: record.answers,
+      },
+      baseRevision: record.localRevision,
+    });
   });
   return record;
 }

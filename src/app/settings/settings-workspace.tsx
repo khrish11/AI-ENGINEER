@@ -78,13 +78,14 @@ function formatTime(iso: string | null): string {
   return date.toLocaleString();
 }
 
-export function SettingsWorkspace({ destination }: { destination?: string }) {
+export function SettingsWorkspace({ destination, initialTab = "account" }: { destination?: string; initialTab?: "account" | "sync" }) {
   const { theme, setTheme } = useThemeStore();
   const [mounted, setMounted] = React.useState(false);
   const [deviceId, setDeviceId] = React.useState<string | null>(null);
   const [authStatus, setAuthStatus] = React.useState<AuthStatus>(EMPTY_AUTH);
   const [authStatusSettled, setAuthStatusSettled] = React.useState(false);
   const [profileAuthenticated, setProfileAuthenticated] = React.useState(false);
+  const [accountMismatch, setAccountMismatch] = React.useState(false);
   const [exportNotice, setExportNotice] = React.useState(false);
   const [importPreviewState, setImportPreviewState] = React.useState<ImportPreview | null>(null);
   const [importFile, setImportFile] = React.useState<File | null>(null);
@@ -97,7 +98,7 @@ export function SettingsWorkspace({ destination }: { destination?: string }) {
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  const { status, pendingCount, conflictCount, lastSuccessfulSync, lastError, refresh: refreshSync, syncNow } =
+  const { status, pendingCount, conflictCount, lastSuccessfulSync, lastError, refresh: refreshSync, syncNow, retryFailed } =
     useSyncStatus();
   const { conflicts, resolve: resolveConflict, refetch: refreshConflicts } = useConflicts();
 
@@ -126,6 +127,7 @@ export function SettingsWorkspace({ destination }: { destination?: string }) {
       // settings page is the explicit sign-in surface, so it forces the
       // cloud-snapshot merge even when this device has no local rows yet.
       const result = await ensureProfileReconciled({ forceMerge: true });
+      setAccountMismatch(Boolean(result.accountMismatch));
       setAuthStatus(result.status);
       setAuthStatusSettled(true);
       if (result.summary) setMergeSummary(result.summary);
@@ -328,7 +330,7 @@ export function SettingsWorkspace({ destination }: { destination?: string }) {
           </div>
         )}
 
-        <Tabs defaultValue="account" className="settings-tabs">
+        <Tabs defaultValue={initialTab} className="settings-tabs">
           <TabsList aria-label="Settings sections" className="h-auto flex-wrap justify-start gap-1 bg-transparent border-b border-border rounded-none p-0 pb-2">
             {['Appearance', 'Account', 'Sync', 'Data', 'Privacy'].map(label => <TabsTrigger key={label} value={label.toLowerCase()} className="min-h-11">{label}</TabsTrigger>)}
           </TabsList>
@@ -375,7 +377,13 @@ export function SettingsWorkspace({ destination }: { destination?: string }) {
                   </div>
                 </div>
 
-                {!profileAuthenticated ? providerActions : (
+                {accountMismatch && (
+                  <div role="alert" className="rounded-lg border border-status-warning/40 bg-status-warning/10 p-3 text-sm text-foreground">
+                    This browser session belongs to a different account than the learning data saved on this device. Synchronization is blocked. Sign out to switch back, or reset local learning data after exporting a backup.
+                  </div>
+                )}
+
+                {!authStatus.authenticated ? providerActions : (
                   <div className="space-y-5">
                     <div className="flex flex-wrap gap-3 items-center">
                       <div className="flex items-center gap-2 px-3 py-2 rounded-[var(--radius-control)] bg-muted/40 border border-border">
@@ -560,6 +568,7 @@ export function SettingsWorkspace({ destination }: { destination?: string }) {
                   >
                     <RefreshCw className="w-4 h-4" /> Sync now
                   </Button>
+                  {status === "sync_error" && <Button variant="outline" size="sm" data-testid="retry-failed-sync" onClick={() => void retryFailed()}>Retry exhausted network failures</Button>}
                 </div>
 
                 {!profileAuthenticated && (
@@ -571,7 +580,7 @@ export function SettingsWorkspace({ destination }: { destination?: string }) {
                 {lastError && (
                   <p className="text-xs text-status-error flex items-center gap-1.5" data-testid="sync-error-message">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    Last sync attempt failed: {lastError}. Retrying automatically.
+                    {lastError} Retryable network failures are retried automatically. For an expired session, sign in again. Export your data before attempting recovery.
                   </p>
                 )}
 

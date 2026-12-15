@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, RotateCcw } from "lucide-react";
 
@@ -11,6 +12,7 @@ export default function ErrorBoundary({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const router = useRouter();
   React.useEffect(() => {
     console.error("Runtime error caught:", error);
   }, [error]);
@@ -35,7 +37,7 @@ export default function ErrorBoundary({
           Try Again
         </Button>
         <Button
-          onClick={() => window.location.assign("/dashboard")}
+          onClick={() => router.push("/dashboard")}
           variant="secondary"
         >
           Return to Dashboard

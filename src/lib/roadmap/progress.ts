@@ -3,6 +3,7 @@ import { canonicalOccurrences, occurrences, occurrenceById, resolveOccurrencesFo
 export interface ProgressLike {
   lessonId: string;
   lessonHref?: string | null;
+  phaseSlug?: string | null;
   status: "not_started" | "in_progress" | "completed" | "mastered";
   needsReview?: boolean;
 }
@@ -28,6 +29,11 @@ export function canonicalKeyForProgress(record: ProgressLike): string | null {
   // Older records may store the occurrence as the lessonId when it is a slug.
   const direct = occurrenceById.get(record.lessonId);
   if (direct) return direct.canonicalLessonKey;
+  // Older workspace records may only have a phase slug and a short lesson ID.
+  if (record.phaseSlug) {
+    const inPhase = occurrenceById.get(`${record.phaseSlug}/${record.lessonId}`);
+    if (inPhase) return inPhase.canonicalLessonKey;
+  }
   // As a last resort, accept a canonical slug stored directly.
   if (canonicalOccurrences.has(record.lessonId)) return record.lessonId;
   return null;

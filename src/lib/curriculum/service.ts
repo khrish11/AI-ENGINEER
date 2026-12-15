@@ -62,11 +62,10 @@ export interface LessonDetail extends LessonSummary {
     explanation: string | null;
   }>;
   upstreamAttribution: {
-    repoUrl: string;
     commitSha: string;
-    sourceFileUrl: string;
     author: string;
     license: string;
+    notice: string;
   };
 }
 
@@ -321,7 +320,6 @@ export async function getLessonDetails(
       .orderBy(asc(quizzes.questionOrder));
 
     const commitSha = activeRev?.commitSha || "c81651a83aff5f7bf307ffe4392f0d97f3b27ad6";
-    const sourceFileUrl = `https://github.com/rohitg00/ai-engineering-from-scratch/blob/${commitSha}/phases/${fullSlug}/docs/en.md`;
 
     return {
       id: lesson.id,
@@ -354,11 +352,10 @@ export async function getLessonDetails(
         explanation: q.explanation,
       })),
       upstreamAttribution: {
-        repoUrl: "https://github.com/rohitg00/ai-engineering-from-scratch",
         commitSha,
-        sourceFileUrl,
         author: "Rohit Ghumare",
         license: "MIT License",
+        notice: "Complete attribution is preserved in THIRD_PARTY_NOTICES.md",
       },
     };
   } catch (error) {

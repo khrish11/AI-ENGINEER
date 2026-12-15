@@ -7,7 +7,7 @@
 
 **AI Engineer OS** is a production-grade, open-source educational platform and developer operating system designed to guide software engineers, data scientists, and technical practitioners from fundamental programming and mathematics to advanced AI engineering. 
 
-The platform ingests the canonical, MIT-licensed open-source curriculum from [`rohitg00/ai-engineering-from-scratch`](https://github.com/rohitg00/ai-engineering-from-scratch) (500+ lessons across 20 phases), pairing each lesson with verified multimedia resources, executable coding labs, deterministic quizzes, comprehensive milestone projects, and a cryptographically verifiable proof-of-work portfolio.
+The platform distributes a pinned, MIT-licensed third-party curriculum snapshot (500+ lessons across 20 phases), with required attribution centralized in `THIRD_PARTY_NOTICES.md`, pairing each lesson with verified multimedia resources, executable coding labs, deterministic quizzes, comprehensive milestone projects, and a cryptographically verifiable proof-of-work portfolio.
 
 ---
 

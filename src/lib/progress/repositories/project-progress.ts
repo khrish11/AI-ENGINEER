@@ -44,13 +44,15 @@ export class ProjectProgressRepository {
       notes: input.notes === undefined ? existing?.notes ?? null : input.notes,
       ...(existing ? bumpRevision(existing.localRevision) : {}),
     };
-    await db.projectProgress.put(record);
-    await syncQueue.enqueue({
-      entityType: "project_progress",
-      entityId: record.id,
-      operation: existing ? "update" : "create",
-      payload: record,
-      baseRevision: existing?.localRevision ?? 0,
+    await db.transaction("rw", [db.projectProgress, db.syncQueue], async () => {
+      await db.projectProgress.put(record);
+      await syncQueue.enqueueInTransaction({
+        entityType: "project_progress",
+        entityId: record.id,
+        operation: existing ? "update" : "create",
+        payload: record,
+        baseRevision: existing?.localRevision ?? 0,
+      });
     });
     return record;
   }

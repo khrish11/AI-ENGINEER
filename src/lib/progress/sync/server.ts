@@ -63,6 +63,7 @@ export async function hydrateStore(userId: string): Promise<MemorySyncStore> {
   ]);
 
   for (const row of lessonRows) {
+    const metadata = (row.metadata ?? {}) as Record<string, unknown>;
     state.lessons.set(row.lessonKey, {
       id: row.id,
       lessonId: row.lessonKey,
@@ -78,6 +79,10 @@ export async function hydrateStore(userId: string): Promise<MemorySyncStore> {
       masteredAt: row.masteredAt ? row.masteredAt.toISOString() : null,
       localRevision: row.localRevision,
       updatedAt: row.updatedAt.toISOString(),
+      lessonTitle: typeof metadata.lessonTitle === "string" ? metadata.lessonTitle : null,
+      lessonHref: typeof metadata.lessonHref === "string" ? metadata.lessonHref : null,
+      phaseSlug: typeof metadata.phaseSlug === "string" ? metadata.phaseSlug : null,
+      phaseNumber: typeof metadata.phaseNumber === "number" ? metadata.phaseNumber : null,
     });
   }
 
@@ -264,6 +269,7 @@ export async function fetchRemoteChanges(
   const changes: RemoteChange[] = [];
 
   for (const row of lessonRows) {
+    const metadata = (row.metadata ?? {}) as Record<string, unknown>;
     changes.push({
       entityType: "lesson_progress",
       entityId: row.lessonKey,
@@ -282,6 +288,10 @@ export async function fetchRemoteChanges(
         completedAt: row.completedAt?.toISOString() ?? null,
         masteredAt: row.masteredAt?.toISOString() ?? null,
         localRevision: row.localRevision,
+        title: typeof metadata.lessonTitle === "string" ? metadata.lessonTitle : null,
+        href: typeof metadata.lessonHref === "string" ? metadata.lessonHref : null,
+        phaseSlug: typeof metadata.phaseSlug === "string" ? metadata.phaseSlug : null,
+        phaseNumber: typeof metadata.phaseNumber === "number" ? metadata.phaseNumber : null,
       },
     });
   }
@@ -523,19 +533,26 @@ export async function getCloudSnapshot(userId: string): Promise<CloudSnapshot> {
 
   return {
     cursor: batches.length ? batches[batches.length - 1].createdAt.toISOString() : null,
-    lessons: lessonRows.map((row) => ({
-      lessonId: row.lessonKey,
-      status: row.status,
-      readingComplete: row.readingComplete,
-      requiredResourcesComplete: row.requiredResourcesComplete,
-      practiceComplete: row.practiceComplete,
-      projectComplete: row.projectComplete,
-      masteryScore: row.masteryScore,
-      needsReview: row.needsReview,
-      startedAt: row.startedAt?.toISOString() ?? null,
-      completedAt: row.completedAt?.toISOString() ?? null,
-      masteredAt: row.masteredAt?.toISOString() ?? null,
-    })),
+    lessons: lessonRows.map((row) => {
+      const metadata = (row.metadata ?? {}) as Record<string, unknown>;
+      return {
+        lessonId: row.lessonKey,
+        status: row.status,
+        readingComplete: row.readingComplete,
+        requiredResourcesComplete: row.requiredResourcesComplete,
+        practiceComplete: row.practiceComplete,
+        projectComplete: row.projectComplete,
+        masteryScore: row.masteryScore,
+        needsReview: row.needsReview,
+        startedAt: row.startedAt?.toISOString() ?? null,
+        completedAt: row.completedAt?.toISOString() ?? null,
+        masteredAt: row.masteredAt?.toISOString() ?? null,
+        title: typeof metadata.lessonTitle === "string" ? metadata.lessonTitle : null,
+        href: typeof metadata.lessonHref === "string" ? metadata.lessonHref : null,
+        phaseSlug: typeof metadata.phaseSlug === "string" ? metadata.phaseSlug : null,
+        phaseNumber: typeof metadata.phaseNumber === "number" ? metadata.phaseNumber : null,
+      };
+    }),
     resources: resourceRows.map((row) => ({
       resourceId: row.resourceId,
       completed: row.status === "completed",
@@ -632,7 +649,7 @@ export async function getCloudSnapshot(userId: string): Promise<CloudSnapshot> {
       updatedAt: row.updatedAt.toISOString(),
     })),
     roadmapState: roadmapRows[0]
-      ? { state: roadmapRows[0].state, updatedAt: roadmapRows[0].updatedAt.toISOString() }
+      ? { state: roadmapRows[0].state, localRevision: roadmapRows[0].localRevision, updatedAt: roadmapRows[0].updatedAt.toISOString() }
       : null,
   };
 }

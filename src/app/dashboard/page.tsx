@@ -6,7 +6,6 @@ import {
   Award,
   Bookmark,
   BookOpen,
-  CheckCircle2,
   Clock,
   Flag,
   Flame,
@@ -28,8 +27,8 @@ function formatStudyTime(seconds: number) {
 }
 
 export default function DashboardPage() {
-  const { stats, lessons, loading } = useLearnerStats();
-  const { bookmarks, loading: bookmarksLoading } = useBookmarks();
+  const { stats, lessons, loading, error } = useLearnerStats();
+  const { bookmarks, loading: bookmarksLoading, error: bookmarksError } = useBookmarks();
   const recentLessons = React.useMemo(
     () =>
       lessons
@@ -74,13 +73,17 @@ export default function DashboardPage() {
           <h1>Dashboard</h1>
           <Link href="/saved" className={styles.outlineLink}>
             <Bookmark size={16} aria-hidden="true" /> Saved
-            {!bookmarksLoading && <span className={styles.inlineCount}>{bookmarks.length}</span>}
+            {!bookmarksLoading && !bookmarksError && <span className={styles.inlineCount}>{bookmarks.length}</span>}
           </Link>
         </header>
 
+        {bookmarksError && <p role="alert" className={styles.loading}>{bookmarksError}</p>}
+
         <RoadmapSummaryCard />
 
-        {loading ? (
+        {error ? (
+          <div role="alert" className={styles.loading}>{error} <button type="button" onClick={() => window.location.reload()}>Reload study activity</button></div>
+        ) : loading ? (
           <div className={styles.loading} role="status" aria-busy="true">Loading your study activity…</div>
         ) : (
           <>
@@ -153,8 +156,7 @@ export default function DashboardPage() {
           </>
         )}
         <p className={styles.storage}>
-          <CheckCircle2 size={15} aria-hidden="true" />
-          Your progress is saved on this device and available offline.
+          Check sync status to confirm your latest changes are saved and backed up.
         </p>
       </div>
     </PageLayout>

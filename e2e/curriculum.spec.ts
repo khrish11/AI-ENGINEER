@@ -55,8 +55,8 @@ test.describe("Curriculum Explorer & Lesson Workspace", () => {
     await expect(page.locator("h1:visible").first()).toBeVisible();
     await expect(page.getByText(/Phase 00/i).first()).toBeVisible();
 
-    // Upstream attribution banner must be present
-    await expect(page.getByText(/rohitg00\/ai-engineering-from-scratch/i)).toBeVisible();
+    // Independent curriculum attribution notice must be present
+    await expect(page.getByText(/Attribution and license details are maintained in the project notices/i)).toBeVisible();
 
     // Lesson list must be displayed
     await expect(page.getByText(/Lessons/i).first()).toBeVisible();

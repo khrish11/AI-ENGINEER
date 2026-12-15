@@ -1,5 +1,17 @@
 import { auth, isAuthConfigured, configuredProviders } from "@/auth";
 
+export async function getAuthenticatedUser(): Promise<{ id: string; email: string | null } | null> {
+  if (!isAuthConfigured()) return null;
+  try {
+    const session = await auth();
+    const userId = session?.user?.id;
+    if (!userId) return null;
+    return { id: userId, email: session.user?.email ?? null };
+  } catch {
+    return null;
+  }
+}
+
 export async function getAuthenticatedUserId(): Promise<string | null> {
   if (!isAuthConfigured()) return null;
   try {

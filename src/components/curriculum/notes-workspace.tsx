@@ -12,13 +12,15 @@ export interface NotesWorkspaceProps {
 }
 
 export function NotesWorkspace({ lessonId, lessonTitle }: NotesWorkspaceProps) {
-  const { draft, updateDraft, save, saving, note } = useNotes(lessonId, "lesson");
+  const { draft, updateDraft, save, saving, loading, error, loadError, note } = useNotes(lessonId, "lesson");
   const [justSaved, setJustSaved] = React.useState(false);
 
   const handleManualSave = async () => {
-    await save(draft);
-    setJustSaved(true);
-    setTimeout(() => setJustSaved(false), 2000);
+    const result = await save(draft);
+    if (result) {
+      setJustSaved(true);
+      setTimeout(() => setJustSaved(false), 2000);
+    }
   };
 
   return (
@@ -39,6 +41,7 @@ export function NotesWorkspace({ lessonId, lessonTitle }: NotesWorkspaceProps) {
             )}
             <Button
               size="sm"
+              disabled={loading || loadError || saving}
               variant={justSaved ? "secondary" : "default"}
               onClick={() => void handleManualSave()}
               className="gap-1.5 text-xs"
@@ -64,8 +67,11 @@ export function NotesWorkspace({ lessonId, lessonTitle }: NotesWorkspaceProps) {
           </div>
         )}
 
+        {error && <p role="alert" className="rounded-lg border border-status-warning p-3 text-sm">{error}</p>}
+
         <textarea
           data-testid="notes-editor"
+          disabled={loading || loadError}
           value={draft}
           onChange={(e) => updateDraft(e.target.value)}
           placeholder="Capture your key takeaways, code experiment notes, mental models, or questions for review..."

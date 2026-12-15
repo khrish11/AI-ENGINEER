@@ -21,7 +21,7 @@
 ---
 
 ### Phase 0: Planning & Technical Architecture (Current Phase — In Review)
-- [x] Inspect upstream repository structure (`rohitg00/ai-engineering-from-scratch`).
+- [x] Inspect the third-party curriculum source structure and record required attribution in `THIRD_PARTY_NOTICES.md`.
 - [x] Analyze license terms and attribution requirements (Upstream MIT License).
 - [x] Author Product Requirements Document ([`docs/PRD.md`](file:///e:/AI%20ENGINEER/docs/PRD.md)).
 - [x] Author Architecture Blueprint ([`docs/ARCHITECTURE.md`](file:///e:/AI%20ENGINEER/docs/ARCHITECTURE.md)).

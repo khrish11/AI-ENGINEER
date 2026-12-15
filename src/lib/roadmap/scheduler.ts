@@ -60,15 +60,13 @@ export function generateRoadmap(input: SchedulerInput): GenerationResult {
   const weeks = packWeeks(selection.items, selection.edges, input, weeklyMinutes);
   const movedWeeks = applyManualWeekAssignments(
     weeks,
-    input.manualWeekAssignments ?? {},
-    weeklyMinutes
+    input.manualWeekAssignments ?? {}
   );
   const summary = summarizePlan(
     selection.items,
     movedWeeks,
     selection.completedCanonicalKeys,
-    input.trackId,
-    selection.skipped
+    input.trackId
   );
 
   const plan: RoadmapPlan = {
@@ -430,7 +428,18 @@ export function packWeeks(
     weeks.push(week);
   }
 
-  return weeks.map(({ dayRemaining: _dayRemaining, dayCursor: _dayCursor, ...week }) => week);
+  return weeks.map((week) => ({
+    index: week.index,
+    weekNumber: week.weekNumber,
+    startDate: week.startDate,
+    endDate: week.endDate,
+    kind: week.kind,
+    capacityMinutes: week.capacityMinutes,
+    scheduledMinutes: week.scheduledMinutes,
+    items: week.items,
+    ...(week.bufferReason !== undefined ? { bufferReason: week.bufferReason } : {}),
+    ...(week.label !== undefined ? { label: week.label } : {}),
+  }));
 }
 
 /**
@@ -439,8 +448,7 @@ export function packWeeks(
  */
 export function applyManualWeekAssignments(
   weeks: RoadmapWeek[],
-  assignments: Record<string, number>,
-  weeklyMinutes: number
+  assignments: Record<string, number>
 ): RoadmapWeek[] {
   const result = weeks.map((week) => ({ ...week, items: [...week.items] }));
   for (const [occurrenceId, targetIndex] of Object.entries(assignments)) {
@@ -480,8 +488,7 @@ export function summarizePlan(
   items: OccurrenceMetadata[],
   weeks: RoadmapWeek[],
   completedCanonicalKeys: Set<string>,
-  trackId: TrackId,
-  skipped: SkippedOccurrence[]
+  trackId: TrackId
 ): PlanSummary {
   const scheduledMinutes = weeks.reduce((sum, week) => sum + week.scheduledMinutes, 0);
   const completed = items.filter((item) => completedCanonicalKeys.has(item.canonicalLessonKey));

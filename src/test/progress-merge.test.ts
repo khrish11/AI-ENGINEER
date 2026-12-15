@@ -53,6 +53,44 @@ describe("guest -> account merge", () => {
     expect(cloud?.syncStatus).toBe("synced");
   });
 
+
+
+  it("preserves cloud roadmap revision and timestamp during fresh restoration", async () => {
+    await performGuestAccountMerge({ roadmapState: { state: { marker: "cloud" }, localRevision: 7, updatedAt: "2026-10-18T00:00:00.000Z" } });
+    const restored = (await db.roadmapState.toArray())[0];
+    expect(restored?.localRevision).toBe(7);
+    expect(restored?.updatedAt).toBe("2026-10-18T00:00:00.000Z");
+  });
+
+  it("fills missing canonical lesson metadata on an existing local record without overwriting valid local values", async () => {
+    await lessonProgressRepo.upsert({
+      lessonId: "metadata-fill-lesson",
+      lessonTitle: "Local Title",
+      readingComplete: true,
+      availability: { hasVideo: false, hasQuiz: false, hasProject: false, hasResources: false },
+    });
+    const local = await lessonProgressRepo.getByLesson("metadata-fill-lesson");
+    await db.lessonProgress.update(local!.id, { lessonHref: null, phaseSlug: null, phaseNumber: null });
+
+    await performGuestAccountMerge({
+      lessons: [{
+        lessonId: "metadata-fill-lesson",
+        status: "in_progress",
+        readingComplete: true,
+        title: "Cloud Title",
+        href: "/curriculum/00-setup-and-tooling/metadata-fill",
+        phaseSlug: "00-setup-and-tooling",
+        phaseNumber: 0,
+      }],
+    });
+
+    const merged = await lessonProgressRepo.getByLesson("metadata-fill-lesson");
+    expect(merged?.lessonTitle).toBe("Local Title");
+    expect(merged?.lessonHref).toBe("/curriculum/00-setup-and-tooling/metadata-fill");
+    expect(merged?.phaseSlug).toBe("00-setup-and-tooling");
+    expect(merged?.phaseNumber).toBe(0);
+  });
+
   it("never deletes guest notes and preserves conflicting copies", async () => {
     await db.notes.put(makeNote({ content: "guest notes", contentRevision: 2 }));
 

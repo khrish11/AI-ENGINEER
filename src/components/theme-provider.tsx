@@ -15,8 +15,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {
       const dark = theme === "system" ? media.matches : theme === "dark";
+      root.classList.add("theme-switching");
       root.classList.toggle("dark", dark);
       root.classList.toggle("light", !dark);
+      void root.offsetHeight;
+      root.classList.remove("theme-switching");
     };
     apply();
     if (theme !== "system") return;

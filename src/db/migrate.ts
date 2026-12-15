@@ -237,7 +237,7 @@ async function acquireMigrationLock(sql: ReturnType<typeof getDbClient>): Promis
       await sql`
         SELECT pg_advisory_unlock(${lockKey})
       `;
-    } catch (e) {
+    } catch {
       // Ignore errors during cleanup
     }
   });

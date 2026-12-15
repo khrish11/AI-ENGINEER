@@ -77,7 +77,7 @@ export async function GET(
         "Connection": "keep-alive",
       },
     });
-  } catch (error) {
+  } catch {
     return new Response(JSON.stringify({ success: false, error: "Failed to stream lesson" }), {
       status: 500,
       headers: { "Content-Type": "application/json" },

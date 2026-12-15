@@ -24,6 +24,10 @@ export interface LessonRecord {
   masteredAt: string | null;
   localRevision: number;
   updatedAt: string;
+  lessonTitle?: string | null;
+  lessonHref?: string | null;
+  phaseSlug?: string | null;
+  phaseNumber?: number | null;
 }
 
 export interface NoteRecord {
@@ -238,6 +242,10 @@ function applyMutation(
         masteredAt: earliestTimestamp(current?.masteredAt ?? null, (payload.masteredAt as string | null) ?? null),
         localRevision: Math.max(current?.localRevision ?? 0, mutation.baseRevision) + 1,
         updatedAt: new Date().toISOString(),
+        lessonTitle: (payload.lessonTitle as string | null | undefined) ?? current?.lessonTitle ?? null,
+        lessonHref: (payload.lessonHref as string | null | undefined) ?? current?.lessonHref ?? null,
+        phaseSlug: (payload.phaseSlug as string | null | undefined) ?? current?.phaseSlug ?? null,
+        phaseNumber: typeof payload.phaseNumber === "number" ? payload.phaseNumber : current?.phaseNumber ?? null,
       };
       state.lessons.set(lessonId, next);
       accepted.push(mutation.entityId);

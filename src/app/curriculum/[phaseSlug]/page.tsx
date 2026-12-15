@@ -103,8 +103,7 @@ export default async function PhasePage({ params }: PhasePageProps) {
         </section>
 
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border py-4 text-xs leading-relaxed text-muted-foreground">
-          <p>Curriculum by <a href="https://github.com/rohitg00/ai-engineering-from-scratch" target="_blank" rel="noreferrer"
-            className="break-words font-medium text-foreground underline underline-offset-4 hover:text-accent-cyan">rohitg00/ai-engineering-from-scratch</a> · MIT License</p>
+          <p>AI Engineer OS curriculum · Attribution and license details are maintained in the project notices.</p>
           <span className="break-all font-mono">{phase.permanentKey}</span>
         </footer>
       </div>

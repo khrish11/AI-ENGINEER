@@ -149,15 +149,14 @@ function collectBacklog(
     }
   }
   return orderBacklog(
-    missed.map((occurrence) => toScheduled(occurrence, trackId, dropped)),
+    missed.map((occurrence) => toScheduled(occurrence, trackId)),
     dropped
   );
 }
 
 function toScheduled(
   occurrence: OccurrenceMetadata,
-  trackId: TrackId,
-  _dropped: Set<string>
+  trackId: TrackId
 ): ScheduledOccurrence {
   const importance = occurrence.importance[trackId] ?? "optional";
   return {

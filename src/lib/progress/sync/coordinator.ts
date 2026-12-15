@@ -1,7 +1,9 @@
+import { liveQuery } from "dexie";
+import { db } from "../db";
 import { syncQueue } from "../sync-queue";
 import { getLocalProfile, markAuthenticated, markCloudSnapshotPulled, markGuest } from "../device";
-import { flushSyncQueue, mergeOnSignIn } from "./client";
-import { fetchAuthStatus, type ClientAuthStatus } from "@/lib/auth/client-status";
+import { flushSyncQueue, mergeOnSignIn, SyncAuthenticationError, SyncTransientError } from "./client";
+import { fetchAuthStatusForSync, EMPTY_AUTH_STATUS, type ClientAuthStatus } from "@/lib/auth/client-status";
 import type { MergeSummary } from "../merge";
 
 /**
@@ -38,9 +40,11 @@ const listeners = new Set<Listener>();
 const DEBOUNCE_MS = 700;
 const RETRY_MS = 5_000;
 const MAX_PASSES = 12;
+const MAX_TRANSIENT_RETRIES = 6;
 
 let syncing = false;
 let rerunRequested = false;
+let transientFailureCount = 0;
 let lastError: string | null = null;
 let reconciled = false;
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -53,6 +57,7 @@ export interface ReconcileResult {
   summary: MergeSummary | null;
   authenticated: boolean;
   status: ClientAuthStatus;
+  accountMismatch?: boolean;
 }
 
 function snapshot(): CoordinatorSnapshot {
@@ -97,12 +102,12 @@ export function scheduleSync(delay = DEBOUNCE_MS): void {
   }, delay);
 }
 
-function scheduleRetry(): void {
+function scheduleRetry(delay = RETRY_MS): void {
   if (retryTimer) return;
   retryTimer = setTimeout(() => {
     retryTimer = null;
     scheduleSync(0);
-  }, RETRY_MS);
+  }, delay);
 }
 
 /**
@@ -140,11 +145,28 @@ async function runCycle(): Promise<void> {
       }
       lastError = null;
       clearRetry();
+      transientFailureCount = 0;
       if ((await syncQueue.getPendingCount()) === 0) break;
     }
   } catch (err) {
     lastError = err instanceof Error ? err.message : "Sync failed";
-    scheduleRetry();
+    if (err instanceof SyncAuthenticationError) {
+      clearRetry();
+      transientFailureCount = 0;
+    } else if (err instanceof SyncTransientError) {
+      // A 5xx/network authentication-status outage is not evidence of sign-out.
+      // Keep the mutation queued and retry a small bounded number of times;
+      // manual Sync now remains available after the bound is exhausted.
+      transientFailureCount += 1;
+      if (transientFailureCount <= MAX_TRANSIENT_RETRIES) {
+        scheduleRetry(Math.min(60_000, RETRY_MS * transientFailureCount));
+      } else {
+        clearRetry();
+      }
+    } else {
+      transientFailureCount = 0;
+      scheduleRetry();
+    }
   } finally {
     syncing = false;
     emit();
@@ -168,10 +190,29 @@ export function ensureProfileReconciled(options?: {
 }): Promise<ReconcileResult> {
   if (reconcilePromise && !options?.forceMerge) return reconcilePromise;
   const run = async (): Promise<ReconcileResult> => {
-    const status = await fetchAuthStatus();
+    let status: ClientAuthStatus;
     const profile = await getLocalProfile();
+    try {
+      status = await fetchAuthStatusForSync();
+    } catch (err) {
+      // A transport/5xx status outage is not evidence that the learner signed
+      // out. Preserve the authenticated local association and let queue flush
+      // retries perform the bounded recovery path instead of demoting it.
+      lastError = err instanceof Error ? err.message : "Authentication status is temporarily unavailable";
+      emit();
+      scheduleRetry();
+      return { summary: null, authenticated: false, status: { ...EMPTY_AUTH_STATUS } };
+    }
     if (status.authenticated) {
       const email = status.user?.email ?? null;
+      if (profile?.email && profile.email.toLowerCase() !== email?.toLowerCase()) {
+        // An account switch must block synchronization, but it is not an
+        // unrecoverable reconcile failure. Returning the mismatch lets Settings
+        // finish loading, display the live session and offer sign-out/recovery.
+        reconciled = true;
+        emit();
+        return { summary: null, authenticated: true, status, accountMismatch: true };
+      }
       const promote = !profile?.isAuthenticated;
       // Cloud-snapshot restore is an *explicit* merge action (settings sign-in
       // / Sync now), never a side effect of passively noticing a session.
@@ -234,6 +275,24 @@ export async function requestManualSync(): Promise<CoordinatorSnapshot> {
   return snapshot();
 }
 
+let recoveryPromise: Promise<CoordinatorSnapshot> | null = null;
+export function retryExhaustedSync(): Promise<CoordinatorSnapshot> {
+  if (recoveryPromise) return recoveryPromise;
+  recoveryPromise = (async () => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) throw new Error("Reconnect before retrying saved changes.");
+    const result = await ensureProfileReconciled();
+    if (!result.authenticated) throw new Error("Sign in again before retrying saved changes.");
+    // Settle existing work before changing retry eligibility. The transaction
+    // preserves identities and serializes recovery against edits in other tabs.
+    if (syncing) await pump();
+    await syncQueue.retryExhausted();
+    clearDebounce();
+    await pump();
+    return snapshot();
+  })().finally(() => { recoveryPromise = null; });
+  return recoveryPromise;
+}
+
 /** Global listeners + startup reconcile. Refcounted so React StrictMode
  * double-mounts (and multi-instance usage) attach exactly one listener set. */
 export function initSyncCoordinator(): () => void {
@@ -254,9 +313,31 @@ export function initSyncCoordinator(): () => void {
     ) {
       const item = await prototypeEnqueue.call(this, input);
       scheduleSync();
+      // Publish the new queue state immediately; otherwise the badge can
+      // still say Synced throughout the debounce window after a local save.
+      emit();
       return item;
     };
     syncQueue.enqueue = wrappedEnqueue;
+    // Atomic repository transactions deliberately bypass the standalone
+    // enqueue() wrapper and write through enqueueInTransaction(). Observe the
+    // committed queue table instead of function-call interposition: liveQuery
+    // emits only after IndexedDB commits, so a learner-visible write and its
+    // durable mutation are both guaranteed to exist before a pump is scheduled.
+    const queueSubscription = liveQuery(() =>
+      db.syncQueue.filter((item) => item.syncStatus !== "failed").toArray()
+    ).subscribe({
+      next: (rows) => {
+        if (rows.length > 0) {
+          scheduleSync();
+          emit();
+        }
+      },
+      error: (err) => {
+        lastError = err instanceof Error ? err.message : "Synchronization queue observation failed";
+        emit();
+      },
+    });
     window.addEventListener("online", onOnline);
     document.addEventListener("visibilitychange", onVisibility);
     void ensureProfileReconciled().catch((err) => {
@@ -266,6 +347,7 @@ export function initSyncCoordinator(): () => void {
       emit();
     });
     initSyncCoordinatorCleanup = () => {
+      queueSubscription.unsubscribe();
       if (syncQueue.enqueue === wrappedEnqueue) {
         syncQueue.enqueue = prototypeEnqueue;
       }

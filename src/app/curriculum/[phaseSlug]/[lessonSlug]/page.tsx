@@ -1,4 +1,5 @@
 import * as React from "react";
+import { isRequiredLessonResource } from "@/lib/resources/lesson-requirements";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageLayout } from "@/components/page-layout";
@@ -22,7 +23,6 @@ import {
   BookOpen,
   Clock,
   Code2,
-  ExternalLink,
   ChevronLeft,
   ChevronRight,
   Video,
@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 
 interface LessonPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
   params: Promise<{
     phaseSlug: string;
     lessonSlug: string;
@@ -51,8 +52,10 @@ export async function generateMetadata({ params }: LessonPageProps) {
   };
 }
 
-export default async function LessonPage({ params }: LessonPageProps) {
+export default async function LessonPage({ params, searchParams }: LessonPageProps) {
   const { phaseSlug, lessonSlug } = await params;
+  const { tab } = await searchParams;
+  const initialTab = typeof tab === "string" && ["overview", "read", "videos", "github", "resources", "practice", "projects", "notes"].includes(tab) ? tab : "read";
 
   const lesson = await getLessonDetails(phaseSlug, lessonSlug);
   if (!lesson) {
@@ -83,7 +86,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
     hasVideo: videoResources.length > 0,
     hasQuiz: lesson.quizzes.length > 0,
     hasProject: mappedProjects.length > 0,
-    hasResources: lessonResources.length > 0,
+    hasResources: lessonResources.some((resource) => isRequiredLessonResource(resource, lesson.id)),
   };
 
   const lessonHref = `/curriculum/${phaseSlug}/${lessonSlug}`;
@@ -137,7 +140,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
             />
           </aside>
 
-          <Tabs defaultValue="read" className="min-w-0 gap-5 xl:col-start-1 xl:row-start-1">
+          <Tabs defaultValue={initialTab} className="min-w-0 gap-5 xl:col-start-1 xl:row-start-1">
           <TabsList aria-label="Lesson workspace" className="h-auto min-h-11 w-full flex-wrap justify-start gap-1 rounded-none border-b border-border bg-transparent p-0 pb-1 [&>button]:min-h-10">
             <TabsTrigger value="overview" className="gap-1.5 text-xs sm:text-sm">
               <BookOpen className="w-3.5 h-3.5" /> Overview
@@ -312,10 +315,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
         </div>
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border py-4 text-xs text-muted-foreground">
           <p>{lesson.upstreamAttribution.author} · {lesson.upstreamAttribution.license} · <code className="font-mono">{lesson.upstreamAttribution.commitSha.slice(0, 8)}</code></p>
-          <a href={lesson.upstreamAttribution.sourceFileUrl} target="_blank" rel="noopener noreferrer"
-            className="inline-flex min-h-10 items-center gap-1.5 font-medium text-accent-cyan underline-offset-4 hover:underline">
-            View source on GitHub <ExternalLink size={13} aria-hidden="true" />
-          </a>
+          <p>Complete attribution is preserved in the project notices.</p>
         </footer>
       </div>
     </PageLayout>

@@ -8,7 +8,13 @@ interface ThemeStore {
   setTheme: (theme: Theme) => void;
 }
 
+function initialTheme(): Theme {
+  // Server rendering and the first client render must use the same snapshot.
+  // The persisted preference is rehydrated after hydration by ThemeProvider.
+  return "dark";
+}
+
 export const useThemeStore = create<ThemeStore>()(persist(
-  (set) => ({ theme: "dark", setTheme: (theme) => set({ theme }) }),
+  (set) => ({ theme: initialTheme(), setTheme: (theme) => set({ theme }) }),
   { name: "ai-engineer-os:appearance", skipHydration: true, partialize: ({ theme }) => ({ theme }) },
 ));

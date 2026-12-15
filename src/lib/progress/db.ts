@@ -166,6 +166,8 @@ export interface ProjectSelfAssessment extends LocalBase {
 
 export interface SyncQueueItem extends LocalBase {
   mutationId: string;
+  /** Durable monotonic upload order within the local queue; optional for pre-existing backups. */
+  sequence?: number;
   entityType: string;
   entityId: string;
   operation: "create" | "update" | "delete";
@@ -323,6 +325,27 @@ class AiEngineerDb extends Dexie {
       quizAttempts: "id,attemptId,quizId,lessonId",
       projectProgress: "id,projectId,milestoneId",
       syncQueue: "id,mutationId,[entityType+entityId],syncStatus",
+      syncMetadata: "id",
+      conflicts: "id,entityType,entityId,conflictState",
+      roadmapState: "id",
+      deviceMetadata: "id,deviceId",
+      tombstones: "id,entityId,entityType",
+      importBackups: "id",
+      projectEvidence: "id,projectId,kind",
+      projectSelfAssessments: "id,projectId",
+      reviewHistory: "id,skillId",
+      portfolioDraft: "id",
+    });
+    this.version(7).stores({
+      localProfile: "id",
+      lessonProgress: "id,lessonId,status,needsReview,phaseSlug,phaseNumber",
+      resourceProgress: "id,resourceId,resourceType",
+      notes: "id,lessonId,resourceId,projectId,conflictState",
+      bookmarks: "id,lessonId,resourceId,projectId,targetType,deletedAt",
+      studySessions: "id,clientSessionId,deviceId,lessonId,resourceId,projectId",
+      quizAttempts: "id,attemptId,quizId,lessonId",
+      projectProgress: "id,projectId,milestoneId",
+      syncQueue: "id,mutationId,[entityType+entityId],syncStatus,sequence",
       syncMetadata: "id",
       conflicts: "id,entityType,entityId,conflictState",
       roadmapState: "id",

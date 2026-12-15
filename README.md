@@ -25,7 +25,7 @@
 
 ---
 
-AI Engineer OS turns the [AI Engineering from Scratch](https://github.com/rohitg00/ai-engineering-from-scratch) curriculum into a production-grade learning workspace: **20 phases, 542 lessons**, project studios with rubric-based assessment, local-first progress with cloud sync, and a documented REST + MCP surface so chatbots and coding agents can consume the same curriculum programmatically.
+AI Engineer OS is an independent production-grade learning workspace for AI engineering: **20 phases, 542 lessons**, project studios with rubric-based assessment, local-first progress with cloud sync, and a documented REST + MCP surface so chatbots and coding agents can consume the same curriculum programmatically.
 
 <div align="center">
 <img src="docs/assets/home.png" alt="AI Engineer OS home page" width="900">
@@ -271,4 +271,4 @@ config/         drizzle & playwright config
 
 ## License
 
-MIT — curriculum derives from [AI Engineering from Scratch](https://github.com/rohitg00/ai-engineering-from-scratch) (MIT, © Rohit Ghumare).
+MIT — see `LICENSE` and `THIRD_PARTY_NOTICES.md` for application and curriculum attribution requirements.

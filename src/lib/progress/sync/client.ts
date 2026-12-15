@@ -1,4 +1,5 @@
 import { v4 as uuidv4 } from "uuid";
+import { fetchAuthStatusForSync } from "@/lib/auth/client-status";
 import { db, type SyncStatus } from "../db";
 import { syncQueue } from "../sync-queue";
 import { getOrCreateDeviceId, getLocalProfile, updateLastSync } from "../device";
@@ -46,7 +47,10 @@ export interface QueuedRemoteChange {
   updatedAt: string;
 }
 
-export async function flushSyncQueue(): Promise<
+export class SyncAuthenticationError extends Error {}
+export class SyncTransientError extends Error {}
+
+async function flushSyncQueueInternal(): Promise<
   SyncResponse | { skipped: "offline" | "guest" | "unauthenticated" | "backoff" }
 > {
   if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -80,6 +84,19 @@ export async function flushSyncQueue(): Promise<
   if (eligible.length === 0) {
     return { skipped: "backoff" };
   }
+  // Keep every POST inside the transport schema limit; imported backups can
+  // legitimately regenerate more than 500 ordered mutations.
+  const batch = eligible.slice(0, 500);
+
+  let auth;
+  try {
+    auth = await fetchAuthStatusForSync();
+  } catch (err) {
+    throw new SyncTransientError(err instanceof Error ? err.message : "Authentication status is temporarily unavailable");
+  }
+  if (!auth.authenticated || !profile.email || profile.email.toLowerCase() !== auth.user?.email?.toLowerCase()) {
+    throw new SyncAuthenticationError("Sign in to the original account before synchronizing this device's saved changes.");
+  }
 
   const deviceId = await getOrCreateDeviceId();
   const metadata = await db.syncMetadata.get("sync_meta");
@@ -94,7 +111,9 @@ export async function flushSyncQueue(): Promise<
     clientBatchId: uuidv4(),
     deviceId,
     lastSyncCursor: metadata?.lastSyncCursor ?? null,
-    mutations: eligible.map((item) => ({
+    accountEmail: profile.email ?? undefined,
+    accountUserId: auth.user?.id ?? undefined,
+    mutations: batch.map((item) => ({
       mutationId: item.mutationId,
       entityType: item.entityType as never,
       entityId: item.entityId,
@@ -108,22 +127,21 @@ export async function flushSyncQueue(): Promise<
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
+  }).catch(async (cause) => {
+    for (const item of batch) await syncQueue.recordFailure(item.id, item.mutationId, true);
+    throw cause;
   });
 
   if (response.status === 401) {
-    return { skipped: "unauthenticated" };
+    throw new SyncAuthenticationError("Your session expired. Sign in again to synchronize. Your changes remain saved on this device.");
   }
 
   if (!response.ok) {
     // Only touch rows this batch still owns. If a newer mutation coalesced
     // into one while the request was in flight (its mutationId turned over),
     // leave it pending — a stale 5xx/4xx must not retry/fail fresh work.
-    const current = await db.syncQueue.bulkGet(eligible.map((item) => item.id));
-    for (let i = 0; i < eligible.length; i += 1) {
-      const item = eligible[i];
-      if (current[i]?.mutationId !== item.mutationId) continue;
-      if (response.status >= 500) await syncQueue.incrementRetry(item.id);
-      else await syncQueue.markFailed(item.id);
+    for (const item of batch) {
+      await syncQueue.recordFailure(item.id, item.mutationId, response.status >= 500 || response.status === 429 || response.status === 408);
     }
     throw new Error(`Sync failed: ${response.status}`);
   }
@@ -137,7 +155,15 @@ export async function flushSyncQueue(): Promise<
   }
 
   const rejectedIds = new Set(json.rejected.map((r) => r.entityId));
-  const acceptedItems = eligible.filter((item) => !rejectedIds.has(item.entityId));
+  const acceptedIds = new Set(json.accepted);
+  const unacknowledged = batch.filter((item) => !acceptedIds.has(item.entityId) && !rejectedIds.has(item.entityId));
+  if (unacknowledged.length > 0) {
+    // A valid JSON response is not proof of persistence. Keep the entire batch
+    // for an idempotent retry rather than dropping work the server omitted.
+    for (const item of unacknowledged) await syncQueue.recordFailure(item.id, item.mutationId, true);
+    throw new Error("The server did not acknowledge all changes. Local changes are retained for retry.");
+  }
+  const acceptedItems = eligible.filter((item) => acceptedIds.has(item.entityId) && !rejectedIds.has(item.entityId));
   // Acknowledge by identity, not just row id: rows re-mutated during this
   // request stay pending so their newer mutation is flushed next cycle.
   await syncQueue.acknowledgeCommitted(
@@ -147,9 +173,7 @@ export async function flushSyncQueue(): Promise<
   for (const rejected of json.rejected) {
     const item = eligible.find((p) => p.entityId === rejected.entityId);
     if (!item) continue;
-    if ((await db.syncQueue.get(item.id))?.mutationId !== item.mutationId) continue;
-    if (rejected.retryable) await syncQueue.incrementRetry(item.id);
-    else await syncQueue.markFailed(item.id);
+    await syncQueue.recordFailure(item.id, item.mutationId, Boolean(rejected.retryable));
   }
 
   for (const conflict of json.conflicts) {
@@ -208,6 +232,23 @@ export async function flushSyncQueue(): Promise<
   return json;
 }
 
+async function withCrossTabFlushLock<T>(work: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator !== "undefined"
+    ? (navigator as Navigator & { locks?: { request?: (name: string, callback: () => Promise<T>) => Promise<T> } }).locks
+    : undefined;
+  if (locks?.request) return locks.request("ai-engineer-os-sync-flush", work);
+  return work();
+}
+
+export async function flushSyncQueue(): Promise<
+  SyncResponse | { skipped: "offline" | "guest" | "unauthenticated" | "backoff" }
+> {
+  // IndexedDB is shared by every tab on this origin. Serialize complete flush
+  // cycles across tabs; a waiting tab re-reads the queue after the winner has
+  // acknowledged it, so delayed duplicate uploads never leave the device.
+  return withCrossTabFlushLock(() => flushSyncQueueInternal());
+}
+
 /**
  * Applies pulled cloud changes locally. Pulled data is marked `synced` and is
  * never re-queued for upload, which prevents sync echo loops.
@@ -240,6 +281,10 @@ export async function applyRemoteChanges(changes: QueuedRemoteChange[]): Promise
             startedAt: (data.startedAt as string | null) ?? null,
             completedAt: (data.completedAt as string | null) ?? null,
             masteredAt: (data.masteredAt as string | null) ?? null,
+            lessonTitle: (data.title as string | null) ?? null,
+            lessonHref: (data.href as string | null) ?? null,
+            phaseSlug: (data.phaseSlug as string | null) ?? null,
+            phaseNumber: typeof data.phaseNumber === "number" ? data.phaseNumber : null,
           });
           break;
         }
@@ -270,6 +315,10 @@ export async function applyRemoteChanges(changes: QueuedRemoteChange[]): Promise
               ? existing.masteryScore
               : Math.max(existing.masteryScore ?? 0, remoteMastery),
           needsReview: existing.needsReview || Boolean(data.needsReview),
+          lessonTitle: existing.lessonTitle ?? (data.title as string | null) ?? null,
+          lessonHref: existing.lessonHref ?? (data.href as string | null) ?? null,
+          phaseSlug: existing.phaseSlug ?? (data.phaseSlug as string | null) ?? null,
+          phaseNumber: existing.phaseNumber ?? (typeof data.phaseNumber === "number" ? data.phaseNumber : null),
           updatedAt: change.updatedAt,
           syncStatus: "synced",
         });

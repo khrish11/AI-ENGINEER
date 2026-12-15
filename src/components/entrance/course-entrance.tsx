@@ -111,8 +111,8 @@ export function CourseEntrance() {
         </section>
       </main>
       <footer className={styles.footer}><div className={styles.frame}>
-        <div><Wordmark /><p>Based on the MIT-licensed curriculum by Rohit Ghumare and contributors.</p></div>
-        <div className={styles.footerLinks}><Link href="/roadmap/paths">Learning paths</Link><Link href="/resources">Resources</Link><Link href="/settings">Settings</Link><a href="https://github.com/rohitg00/ai-engineering-from-scratch">Source curriculum</a><SyncStatusBadge /></div>
+        <div><Wordmark /><p>An independent AI engineering learning operating system.</p></div>
+        <div className={styles.footerLinks}><Link href="/roadmap/paths">Learning paths</Link><Link href="/resources">Resources</Link><Link href="/settings">Settings</Link><SyncStatusBadge /></div>
       </div></footer>
     </div>
   );

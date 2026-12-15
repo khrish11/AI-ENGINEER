@@ -53,13 +53,15 @@ export class QuizAttemptsRepository {
       submittedAt: input.submittedAt ?? null,
       attemptNumber: input.attemptNumber,
     };
-    await db.quizAttempts.add(record);
-    await syncQueue.enqueue({
-      entityType: "quiz_attempt",
-      entityId: record.id,
-      operation: "create",
-      payload: record,
-      baseRevision: 0,
+    await db.transaction("rw", [db.quizAttempts, db.syncQueue], async () => {
+      await db.quizAttempts.add(record);
+      await syncQueue.enqueueInTransaction({
+        entityType: "quiz_attempt",
+        entityId: record.id,
+        operation: "create",
+        payload: record,
+        baseRevision: 0,
+      });
     });
     return record;
   }

@@ -1,45 +1,40 @@
 # Curriculum Ingestion & Synchronization Specification
-## AI Engineer OS — Upstream Curriculum Integration (Corrected)
+## AI Engineer OS — Pinned Curriculum Integration
 
 ---
 
 ### 1. Foundation & Attribution
 
-AI Engineer OS uses the open-source curriculum published in:
-- **Upstream Repository**: [`rohitg00/ai-engineering-from-scratch`](https://github.com/rohitg00/ai-engineering-from-scratch)
-- **Primary Website**: [`https://aiengineeringfromscratch.com/`](https://aiengineeringfromscratch.com/)
-- **Upstream License**: MIT License (Copyright (c) 2026 Rohit Ghumare)
+AI Engineer OS distributes its curriculum as follows:
+- **Curriculum Distribution**: repository-owned compressed pinned snapshot in `curriculum/pinned-snapshot.tar.xz`, extracted to `curriculum/pinned` for local use
+- **License and Attribution**: see `THIRD_PARTY_NOTICES.md`
 - **Pinned Commit Revision**: `c81651a83aff5f7bf307ffe4392f0d97f3b27ad6`
 
 #### Attribution Policy
 Every lesson rendered within AI Engineer OS prominently displays:
 1. Original phase title, number, and lesson name.
-2. Direct link to the source file on GitHub at the pinned commit.
-3. Original author attribution and upstream MIT license badge.
-4. Clear visual separation between upstream original curriculum content and independently curated resources / platform projects.
+2. Original author attribution and MIT license notice.
+3. A pointer to the complete attribution text in `THIRD_PARTY_NOTICES.md`.
+4. Clear visual separation between third-party curriculum content and independently curated resources / platform projects.
 
 ---
 
-### 2. Dual-Layer Curriculum Ingestion Strategy
+### 2. Repository-Owned Curriculum Ingestion Strategy
 
-To support reproducible, offline-first deployments while enabling painless future upstream additions, AI Engineer OS employs a two-tier strategy:
+AI Engineer OS uses one deterministic source of truth: the compressed pinned snapshot in `curriculum/pinned-snapshot.tar.xz`, extracted automatically to `curriculum/pinned` when needed. Builds, CI, validators, and deployments do not contact or check out a live external curriculum repository.
 
 ```
-Primary Source of Truth: Pinned Git Revision (c81651a)
+Primary Source of Truth: curriculum/pinned (revision c81651a)
 ├── Full offline availability
 ├── Deterministic AST parsing (docs/en.md, quiz.json, code/)
-└── Cryptographic integrity via Git tree & commit SHAs
-
-Secondary Live Check: Upstream API (/api/v1/catalog)
-├── Optional network check for metadata diffs & version releases
-└── Validates upstream phase/lesson counts without full repository downloads
+└── Cryptographic integrity via pinned revision metadata and content hashes
 ```
 
 ---
 
 ### 3. Separation of Canonical Lessons from Revision Snapshots
 
-When upstream releases updates, existing learner progress must **NEVER** be orphaned or broken.
+When a revised pinned snapshot is installed, existing learner progress must **NEVER** be orphaned or broken.
 
 ```mermaid
 flowchart TD
@@ -58,10 +53,10 @@ flowchart TD
 ```
 
 #### Ingestion Rules:
-1. **Content Hash Generation**: Each lesson generates a `content_hash` (SHA-256) from a normalized signature combining title, learning objectives, and key topic headings. This provides a stable internal identity **independent of upstream filenames, folder paths, titles, or ordering**.
-2. **Canonical Mapping**: If the `content_hash` exists in `canonical_lessons`, the existing `id` UUID is retained (genuinely immutable). If an upstream lesson is renamed or moved, update `current_slug` and add the old path to `lesson_aliases`. **User progress remains bound to the immutable `id` UUID.**
+1. **Content Hash Generation**: Each lesson generates a `content_hash` (SHA-256) from a normalized signature combining title, learning objectives, and key topic headings. This provides a stable internal identity **independent of snapshot filenames, folder paths, titles, or ordering**.
+2. **Canonical Mapping**: If the `content_hash` exists in `canonical_lessons`, the existing `id` UUID is retained (genuinely immutable). If a lesson is renamed or moved in a later pinned snapshot, update `current_slug` and add the old path to `lesson_aliases`. **User progress remains bound to the immutable `id` UUID.**
 3. **Revision Snapshotting**: The parsed markdown content, content hash (`markdown_hash`), code file manifest, and outputs are saved to `lesson_revisions` tied to the specific `curriculum_revisions` record.
-4. **Upstream Change Handling**:
+4. **Curriculum Revision Handling**:
    - **Renamed or Moved Lesson (Same Content)**: `content_hash` matches → retain `id`, update `current_slug`, add old path to `lesson_aliases`. No progress disruption.
    - **Split Lesson (One → Many)**: `content_hash` not found → create new `canonical_lessons` records, mark original as deprecated. **Requires manual review** for progress mapping decision.
    - **Merged Lessons (Many → One)**: `content_hash` not found → create new `canonical_lessons` record, mark originals as deprecated. **Requires manual review** for progress mapping decision.
@@ -71,15 +66,10 @@ flowchart TD
 
 ---
 
-### 4. Upstream Published API & MCP Tools Integration
-
-#### Upstream Catalog API (`/api/v1/catalog`)
-- The upstream project exposes `/api/v1/catalog` returning the JSON catalog structure generated by `build_catalog.py`.
-- AI Engineer OS CLI includes `npm run upstream:check-updates` which calls this endpoint to inspect upstream changes, new phases, or lesson additions before running a new Git import.
+### 4. MCP Tools Integration
 
 #### Model Context Protocol (MCP) Integration
-- Upstream provides an MCP server (`api/mcp.js`) exposing tools for LLMs.
-- AI Engineer OS **will provide** a compatible internal MCP server adapter (`src/mcp/`) in Phase 8 that enables AI assistants (Claude, Cursor, Antigravity) to query:
+- AI Engineer OS provides its own MCP server adapter (`src/mcp/`) that enables authorized AI assistants to query:
   - `search_curriculum`: search canonical lessons by keyword, phase, or difficulty.
   - `get_lesson_content`: fetch Markdown content and code implementations for a given lesson slug.
   - `get_learner_status`: inspect active learning plan items and study time for pair-programming assistance.

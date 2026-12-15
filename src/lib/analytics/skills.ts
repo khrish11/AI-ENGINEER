@@ -1,4 +1,5 @@
 import { occurrences } from "@/lib/roadmap/config";
+import { canonicalKeyForProgress } from "@/lib/roadmap/progress";
 import type { LessonProgress } from "@/lib/progress/db";
 import { projectCatalog } from "@/lib/projects/catalog";
 import { assessmentCatalog } from "@/lib/assessments/catalog";
@@ -7,8 +8,8 @@ import { computeMasteryEvidence, type MasteryEvidence } from "@/lib/assessments/
 
 /**
  * §9–§12 — skill evidence comes from real stored mappings only:
- *  - lesson evidence: canonical lesson completion (lessonProgress.lessonId ===
- *    occurrence.canonicalLessonKey), deduped for shared canonical identities;
+ *  - lesson evidence: resolved canonical lesson completion, deduped for shared
+ *    canonical identities;
  *  - assessment evidence: valid attempts touching the skill (Phase 6 scorer);
  *  - project evidence: completed/mastered projects tagged with the skill;
  *  - review evidence: persisted review history (skillId → last reviewed ISO).
@@ -52,9 +53,11 @@ export function skillAnalytics(inputs: SkillAnalyticsInputs): {
   // Canonical-deduped strongest lesson status per canonical lesson key.
   const lessonByKey = new Map<string, LessonProgress>();
   for (const row of lessonProgress) {
-    const existing = lessonByKey.get(row.lessonId);
+    const key = canonicalKeyForProgress(row);
+    if (!key) continue;
+    const existing = lessonByKey.get(key);
     if (!existing || rank(row.status) > rank(existing.status)) {
-      lessonByKey.set(row.lessonId, row);
+      lessonByKey.set(key, row);
     }
   }
 

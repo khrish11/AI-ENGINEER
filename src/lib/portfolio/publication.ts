@@ -38,6 +38,8 @@ export interface LoadedProfile {
   published: boolean;
 }
 
+
+
 export async function loadPublishedProfile(username: string): Promise<LoadedProfile | null> {
   const rows = await pg
     .select()

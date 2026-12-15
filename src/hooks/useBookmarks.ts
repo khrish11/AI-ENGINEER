@@ -7,11 +7,15 @@ import type { Bookmark } from "@/lib/progress/db";
 export function useBookmarks() {
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       setBookmarks(await bookmarksRepo.getAll());
+      setError(null);
+    } catch {
+      setError("Saved bookmarks could not be read. Reload before changing them; your data has not been reset.");
     } finally {
       setLoading(false);
     }
@@ -38,5 +42,5 @@ export function useBookmarks() {
     [load]
   );
 
-  return { bookmarks, loading, toggleBookmark, remove, refetch: load };
+  return { bookmarks, loading, error, toggleBookmark, remove, refetch: load };
 }

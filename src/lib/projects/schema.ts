@@ -5,7 +5,7 @@ export const PROJECT_LEVELS = ["beginner", "intermediate", "advanced", "capstone
 export type ProjectLevel = (typeof PROJECT_LEVELS)[number];
 
 /** Where a project definition came from (attribution-safe). */
-export const PROJECT_SOURCES = ["upstream", "platform", "community"] as const;
+export const PROJECT_SOURCES = ["upstream", "platform", "community", "curriculum"] as const;
 export type ProjectSource = (typeof PROJECT_SOURCES)[number];
 
 export const PROJECT_STATUSES = ["active", "draft", "deprecated"] as const;
@@ -124,7 +124,7 @@ export const ProjectDefinitionSchema = z
     description: z.string().min(20),
     level: z.enum(PROJECT_LEVELS),
     source: z.enum(PROJECT_SOURCES),
-    /** Required attribution/source URL for upstream + community projects. */
+    /** Optional attribution/source URL for externally sourced projects. */
     sourceUrl: z.string().url().optional(),
     estimatedHours: z.number().min(0.5).max(120),
     /** Curriculum phases this project belongs to (canonical phase slugs, e.g. "03-deep-learning"). */

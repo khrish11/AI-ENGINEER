@@ -9,11 +9,11 @@ import { getAllPhases, getCurriculumStats } from "@/lib/curriculum/service";
 export const metadata = {
   title: "Curriculum Explorer | AI Engineer OS",
   description:
-    "Explore 20 comprehensive phases covering AI Engineering from scratch: deep learning, RAG, fine-tuning, autonomous agents, and production MLOps.",
+    "Explore 20 comprehensive AI Engineer OS phases covering deep learning, RAG, fine-tuning, autonomous agents, and production MLOps.",
 };
 
 // BUG-06 fix: entries were re-aligned to the canonical upstream phase list
-// (upstream/ai-engineering-from-scratch/phases/00..19). Keys are phase
+// the canonical curriculum sequence (phases 00..19). Keys are phase
 // numbers as stored in the database; descriptions/topics now match the
 // actual phase titles (Setup, Math, Classical ML, DL Core, CV, NLP, Speech,
 // Transformers, GenAI, RL, LLMs-from-scratch, LLM Eng, Multimodal, Tools,

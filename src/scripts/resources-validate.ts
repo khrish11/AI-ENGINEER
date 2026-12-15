@@ -5,6 +5,7 @@ dotenv.config({ path: path.resolve(process.cwd(), ".env.local") });
 dotenv.config();
 
 import { buildLessonIndexFromUpstream, detectDuplicates, loadCatalog } from "../lib/resources/catalog";
+import { ensureCurriculumSnapshot } from "./ensure-curriculum-snapshot";
 
 /**
  * Validate the declarative resource catalog.
@@ -20,9 +21,10 @@ import { buildLessonIndexFromUpstream, detectDuplicates, loadCatalog } from "../
 async function main() {
   console.log("=== Resource Catalog Validation ===");
   const { resources, issues, files } = loadCatalog();
+  ensureCurriculumSnapshot();
   const repoPath = path.resolve(
     process.cwd(),
-    process.env.CURRICULUM_LOCAL_PATH || "./upstream/ai-engineering-from-scratch"
+    process.env.CURRICULUM_LOCAL_PATH || "./curriculum/pinned"
   );
   const validLessons = buildLessonIndexFromUpstream(repoPath);
 
@@ -42,7 +44,7 @@ async function main() {
     }
   } else {
     console.warn(
-      "Warning: upstream curriculum not found; skipping lesson-key existence checks."
+      "Warning: pinned curriculum not found; skipping lesson-key existence checks."
     );
   }
 

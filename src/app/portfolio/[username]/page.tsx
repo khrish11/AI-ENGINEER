@@ -1,10 +1,20 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { loadPublishedProfile, loadPublicPortfolio } from "@/lib/portfolio/publication";
 import { EVIDENCE_PROVENANCE } from "@/lib/portfolio/public-view";
 import { validateSlug } from "@/lib/portfolio/slug";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+// generateMetadata and the page both need the publication decision. React
+// request-scoped cache shares that single lookup, while checking it in
+// metadata keeps the not-found interrupt before streaming starts (required
+// for a real 404 status with the root loading shell).
+const loadPublishedProfileForRequest = cache(async (username: string) =>
+  loadPublishedProfile(username)
+);
 
 type Props = { params: Promise<{ username: string }> };
 
@@ -15,24 +25,25 @@ type Props = { params: Promise<{ username: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { username } = await params;
   const validation = validateSlug(username);
-  if (!validation.valid) return { title: "Portfolio not found" };
+  if (!validation.valid) notFound();
+  let profile = null;
   try {
-    const profile = await loadPublishedProfile(validation.normalized ?? "");
-    if (!profile) return { title: "Portfolio not found" };
-    return {
-      title: `${profile.displayName ?? profile.username} — Portfolio`,
-      description:
-        profile.bio ??
-        "Evidence-based engineering portfolio: published projects, selected achievements and skills.",
-      openGraph: {
-        title: `${profile.displayName ?? profile.username} — Portfolio`,
-        description: profile.bio ?? "Evidence-based engineering portfolio.",
-        type: "profile",
-      },
-    };
+    profile = await loadPublishedProfileForRequest(validation.normalized ?? "");
   } catch {
-    return { title: "Portfolio not found" };
+    notFound();
   }
+  if (!profile) notFound();
+  return {
+    title: `${profile.displayName ?? profile.username} — Portfolio`,
+    description:
+      profile.bio ??
+      "Evidence-based engineering portfolio: published projects, selected achievements and skills.",
+    openGraph: {
+      title: `${profile.displayName ?? profile.username} — Portfolio`,
+      description: profile.bio ?? "Evidence-based engineering portfolio.",
+      type: "profile",
+    },
+  };
 }
 
 export default async function PublicPortfolioPage({ params }: Props) {
@@ -42,7 +53,7 @@ export default async function PublicPortfolioPage({ params }: Props) {
 
   let profile = null;
   try {
-    profile = await loadPublishedProfile(validation.normalized ?? "");
+    profile = await loadPublishedProfileForRequest(validation.normalized ?? "");
   } catch {
     notFound();
   }

@@ -1,4 +1,5 @@
 import { occurrences } from "@/lib/roadmap/config";
+import { canonicalKeyForProgress } from "@/lib/roadmap/progress";
 import type { LessonProgress } from "@/lib/progress/db";
 
 /**
@@ -29,11 +30,13 @@ export function curriculumProgress(lessons: LessonProgress[], inPeriodFn: (lesso
   const byCanonical = new Map<string, LessonProgress>();
   const rows = lessons.filter(inPeriodFn);
   for (const row of rows) {
-    // A lessonId (canonical progress key) may be reached through multiple
-    // occurrences; keep the strongest status per canonical identity.
-    const existing = byCanonical.get(row.lessonId);
+    // Workspace records can store a short lessonId plus its curriculum URL.
+    // Resolve those records exactly as roadmap progress does.
+    const key = canonicalKeyForProgress(row);
+    if (!key) continue;
+    const existing = byCanonical.get(key);
     if (!existing || rank(row.status) > rank(existing.status)) {
-      byCanonical.set(row.lessonId, row);
+      byCanonical.set(key, row);
     }
   }
 

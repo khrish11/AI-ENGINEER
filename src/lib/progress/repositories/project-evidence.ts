@@ -1,5 +1,5 @@
 import { db, type EvidenceKind, type ProjectEvidence } from "../db";
-import { bumpRevision, createBase, nowIso } from "../records";
+import { bumpRevision, createBase } from "../records";
 import { syncQueue } from "../sync-queue";
 import { isAllowedEvidenceUrl } from "@/lib/projects/evidence";
 
@@ -33,7 +33,6 @@ export class ProjectEvidenceRepository {
         "Evidence links must be https URLs (or only for screenshots/reflections, a plain note)."
       );
     }
-    const now = nowIso();
     const record: ProjectEvidence = {
       ...createBase(),
       projectId: input.projectId,
@@ -44,13 +43,15 @@ export class ProjectEvidenceRepository {
       selfReported: true,
       deletedAt: null,
     };
-    await db.projectEvidence.put(record);
-    await syncQueue.enqueue({
-      entityType: "project_evidence",
-      entityId: record.id,
-      operation: "create",
-      payload: record,
-      baseRevision: record.localRevision,
+    await db.transaction("rw", [db.projectEvidence, db.syncQueue], async () => {
+      await db.projectEvidence.put(record);
+      await syncQueue.enqueueInTransaction({
+        entityType: "project_evidence",
+        entityId: record.id,
+        operation: "create",
+        payload: record,
+        baseRevision: record.localRevision,
+      });
     });
     return record;
   }
@@ -65,13 +66,15 @@ export class ProjectEvidenceRepository {
       ...revision,
       deletedAt: revision.updatedAt,
     };
-    await db.projectEvidence.put(updated);
-    await syncQueue.enqueue({
-      entityType: "project_evidence",
-      entityId: updated.id,
-      operation: "update",
-      payload: updated,
-      baseRevision: updated.localRevision,
+    await db.transaction("rw", [db.projectEvidence, db.syncQueue], async () => {
+      await db.projectEvidence.put(updated);
+      await syncQueue.enqueueInTransaction({
+        entityType: "project_evidence",
+        entityId: updated.id,
+        operation: "update",
+        payload: updated,
+        baseRevision: updated.localRevision,
+      });
     });
   }
 

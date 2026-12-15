@@ -37,6 +37,21 @@ export class NotesRepository {
               ? await this.getByProject(input.projectId)
               : null;
 
+    const nextConflictState = input.conflictState ?? existing?.conflictState ?? "none";
+    const nextConflictBackup = input.conflictBackup ?? existing?.conflictBackup ?? null;
+    if (
+      existing &&
+      existing.lessonId === input.lessonId &&
+      existing.resourceId === input.resourceId &&
+      existing.projectId === input.projectId &&
+      existing.content === input.content &&
+      existing.conflictState === "none" &&
+      nextConflictState === "none" &&
+      existing.conflictBackup === nextConflictBackup
+    ) {
+      return existing;
+    }
+
     const record: Note = {
       ...(existing ?? {
         ...createBase(),
@@ -53,18 +68,20 @@ export class NotesRepository {
       projectId: input.projectId,
       content: input.content,
       contentRevision: (existing?.contentRevision ?? 0) + 1,
-      conflictState: input.conflictState ?? existing?.conflictState ?? "none",
-      conflictBackup: input.conflictBackup ?? existing?.conflictBackup ?? null,
+      conflictState: nextConflictState,
+      conflictBackup: nextConflictBackup,
       ...(existing ? bumpRevision(existing.localRevision) : {}),
     };
 
-    await db.notes.put(record);
-    await syncQueue.enqueue({
-      entityType: "note",
-      entityId: record.id,
-      operation: existing ? "update" : "create",
-      payload: record,
-      baseRevision: existing?.localRevision ?? 0,
+    await db.transaction("rw", [db.notes, db.syncQueue], async () => {
+      await db.notes.put(record);
+      await syncQueue.enqueueInTransaction({
+        entityType: "note",
+        entityId: record.id,
+        operation: existing ? "update" : "create",
+        payload: record,
+        baseRevision: existing?.localRevision ?? 0,
+      });
     });
     return record;
   }
@@ -86,20 +103,22 @@ export class NotesRepository {
   async delete(noteId: string): Promise<void> {
     const note = await db.notes.get(noteId);
     if (!note) return;
-    await db.tombstones.put({
-      ...createBase(),
-      entityId: noteId,
-      entityType: "note",
-      deletedAt: new Date().toISOString(),
-      revision: note.localRevision + 1,
-    });
-    await db.notes.delete(noteId);
-    await syncQueue.enqueue({
-      entityType: "tombstone",
-      entityId: noteId,
-      operation: "delete",
-      payload: { entityType: "note", entityId: noteId, deletedAt: new Date().toISOString(), revision: note.localRevision + 1 },
-      baseRevision: note.localRevision,
+    await db.transaction("rw", [db.notes, db.tombstones, db.syncQueue], async () => {
+      await db.tombstones.put({
+        ...createBase(),
+        entityId: noteId,
+        entityType: "note",
+        deletedAt: new Date().toISOString(),
+        revision: note.localRevision + 1,
+      });
+      await db.notes.delete(noteId);
+      await syncQueue.enqueueInTransaction({
+        entityType: "tombstone",
+        entityId: noteId,
+        operation: "delete",
+        payload: { entityType: "note", entityId: noteId, deletedAt: new Date().toISOString(), revision: note.localRevision + 1 },
+        baseRevision: note.localRevision,
+      });
     });
   }
 }

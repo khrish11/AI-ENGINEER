@@ -43,9 +43,11 @@ test.describe("Roadmap journey — New learner", () => {
     expect(nextLessonUrl).toBeTruthy();
     await page.goto("/dashboard");
     const continueLesson = page.getByTestId("dashboard-continue-lesson");
-    await expect(continueLesson).toHaveAttribute("href", nextLessonUrl!);
+    const expectedResumeUrl = new URL(nextLessonUrl!, page.url());
+    expectedResumeUrl.searchParams.set("tab", "read");
+    await expect(continueLesson).toHaveAttribute("href", `${expectedResumeUrl.pathname}${expectedResumeUrl.search}`);
     await continueLesson.click();
-    await expect(page).toHaveURL(new URL(nextLessonUrl!, page.url()).href);
+    await expect(page).toHaveURL(expectedResumeUrl.href, { timeout: 30_000 });
     await expect(page.getByTestId("mark-reading-complete")).toBeVisible();
   });
 

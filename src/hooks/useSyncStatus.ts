@@ -5,8 +5,10 @@ import { useOfflineStatus } from "./useOfflineStatus";
 import { db } from "@/lib/progress/db";
 import { syncQueue } from "@/lib/progress/sync-queue";
 import { getLocalProfile } from "@/lib/progress/device";
+import { fetchAuthStatus } from "@/lib/auth/client-status";
 import {
   requestManualSync,
+  retryExhaustedSync,
   subscribeSyncCoordinator,
   type CoordinatorSnapshot,
 } from "@/lib/progress/sync/coordinator";
@@ -38,19 +40,23 @@ export function useSyncStatus() {
   const [lastError, setLastError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    const [pending, conflicts, metadata, profile] = await Promise.all([
+    try {
+    const [pending, conflicts, metadata, profile, failed, authStatus] = await Promise.all([
       syncQueue.getPendingCount(),
       db.conflicts.where("conflictState").equals("unresolved").count(),
       db.syncMetadata.get("sync_meta"),
       getLocalProfile(),
+      db.syncQueue.filter(item => item.syncStatus === "failed").count(),
+      fetchAuthStatus(),
     ]);
     setPendingCount(pending);
     setConflictCount(conflicts);
     setLastSuccessfulSync(metadata?.lastSuccessfulSync ?? profile?.lastSyncAt ?? null);
-    const authed = Boolean(profile?.isAuthenticated);
+    const authed = Boolean(authStatus.authenticated);
     setAuthenticated(authed);
 
     const coordinator = subscribeOnceSnapshot();
+    setLastError(coordinator.lastError);
 
     if (offline) {
       setStatus("offline");
@@ -73,6 +79,11 @@ export function useSyncStatus() {
       setStatus("sync_error");
       return;
     }
+    if (failed > 0) {
+      setLastError(`${failed} changes could not synchronize. They remain on this device. Export a backup before recovery.`);
+      setStatus("sync_error");
+      return;
+    }
     if (pending > 0) {
       setStatus("pending");
       return;
@@ -82,6 +93,10 @@ export function useSyncStatus() {
     // otherwise the badge claims Synced while "Last successful sync" shows Never.
     const hasSynced = Boolean(metadata?.lastSuccessfulSync ?? profile?.lastSyncAt);
     setStatus(hasSynced ? "synced" : "never_synced");
+    } catch {
+      setLastError("Synchronization status could not be read from this device. Reload to retry; no saved changes were removed.");
+      setStatus("sync_error");
+    }
   }, [offline]);
 
   useEffect(() => {
@@ -115,6 +130,16 @@ export function useSyncStatus() {
     await refresh();
   }, [offline, refresh]);
 
+  const retryFailed = useCallback(async () => {
+    try {
+      await retryExhaustedSync();
+      await refresh();
+    } catch (cause) {
+      setLastError(cause instanceof Error ? cause.message : "Recovery failed. Your saved changes are retained.");
+      setStatus("sync_error");
+    }
+  }, [refresh]);
+
   return {
     status,
     pendingCount,
@@ -124,6 +149,7 @@ export function useSyncStatus() {
     lastError,
     refresh,
     syncNow,
+    retryFailed,
   };
 }
 

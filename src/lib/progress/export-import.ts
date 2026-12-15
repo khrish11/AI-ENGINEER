@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { db, LEARNING_TABLES } from "./db";
+import { db, LEARNING_TABLES, type SyncQueueItem } from "./db";
 import type {
   LessonProgress,
   ResourceProgress,
@@ -22,6 +22,40 @@ const baseSchema = z.object({
   localRevision: z.number().int().nonnegative(),
   syncStatus: z.enum(["synced", "pending", "conflict", "failed"]),
 });
+
+const syncQueueSchema = baseSchema.extend({
+  mutationId: z.string().min(1),
+  sequence: z.number().int().positive().optional(),
+  entityType: z.string().min(1),
+  entityId: z.string().min(1),
+  operation: z.enum(["create", "update", "delete"]),
+  payload: z.unknown(),
+  baseRevision: z.number().int().nonnegative(),
+  retryCount: z.number().int().nonnegative(),
+});
+
+const executableSyncQueueSchema = syncQueueSchema.extend({
+  mutationId: z.string().uuid(),
+  entityType: z.enum([
+    "lesson_progress",
+    "resource_progress",
+    "note",
+    "bookmark",
+    "study_session",
+    "quiz_attempt",
+    "project_progress",
+    "project_evidence",
+    "project_self_assessment",
+    "review_history",
+    "roadmap_state",
+    "tombstone",
+  ]),
+  payload: z.record(z.string(), z.unknown()),
+});
+
+function executableQueueKey(row: Pick<SyncQueueItem, "entityType" | "entityId">): string {
+  return `${row.entityType}:${row.entityId}`;
+}
 
 const lessonProgressSchema = baseSchema.extend({
   lessonId: z.string().min(1),
@@ -180,6 +214,7 @@ export const ExportDataSchema = z.object({
     projectEvidence: z.array(projectEvidenceSchema).optional(),
     projectSelfAssessments: z.array(projectSelfAssessmentSchema).optional(),
     reviewHistory: z.array(reviewHistorySchema).optional(),
+    syncQueue: z.array(syncQueueSchema).optional(),
   }),
 });
 
@@ -226,6 +261,7 @@ export async function exportProgress(): Promise<ExportData> {
     projectEvidence,
     projectSelfAssessments,
     reviewHistory,
+    syncQueue,
   ] = await Promise.all([
     db.lessonProgress.toArray(),
     db.resourceProgress.toArray(),
@@ -239,6 +275,7 @@ export async function exportProgress(): Promise<ExportData> {
     db.projectEvidence.toArray(),
     db.projectSelfAssessments.toArray(),
     db.reviewHistory.toArray(),
+    db.syncQueue.toArray(),
   ]);
 
   const data: ExportData = {
@@ -264,6 +301,7 @@ export async function exportProgress(): Promise<ExportData> {
         projectSelfAssessments
       ) as ExportData["data"]["projectSelfAssessments"],
       reviewHistory: stripSensitive(reviewHistory) as ExportData["data"]["reviewHistory"],
+      syncQueue: stripSensitive(syncQueue) as ExportData["data"]["syncQueue"],
     },
   };
 
@@ -287,6 +325,7 @@ export interface ImportPreview {
     projectEvidence: number;
     projectSelfAssessments: number;
     reviewHistory: number;
+    syncQueue: number;
   };
   errors: string[];
 }
@@ -304,6 +343,7 @@ function emptyCounts() {
     projectEvidence: 0,
     projectSelfAssessments: 0,
     reviewHistory: 0,
+    syncQueue: 0,
   };
 }
 
@@ -347,6 +387,7 @@ export function previewImportFromObject(raw: unknown): ImportPreview {
       projectEvidence: (inner.projectEvidence ?? []).length,
       projectSelfAssessments: (inner.projectSelfAssessments ?? []).length,
       reviewHistory: (inner.reviewHistory ?? []).length,
+      syncQueue: (inner.syncQueue ?? []).length,
     },
     errors: [],
   };
@@ -369,7 +410,9 @@ export async function previewImport(file: File): Promise<ImportPreview> {
 }
 
 async function clearLearningData(): Promise<void> {
-  await Promise.all(LEARNING_TABLES.map((table) => table.clear()));
+  for (const table of LEARNING_TABLES) {
+    await table.clear();
+  }
   await db.importBackups.clear();
 }
 
@@ -382,7 +425,17 @@ export async function importProgressFromObject(
 
   const parsed = ExportDataSchema.parse(raw);
   const incoming = parsed.data;
+  const currentProfile = (await db.localProfile.toArray())[0] ?? null;
+  const backupEmail = incoming.localProfile?.email?.toLowerCase() ?? null;
+  const currentEmail = currentProfile?.email?.toLowerCase() ?? null;
+  if (backupEmail && currentProfile?.isAuthenticated && currentEmail && backupEmail !== currentEmail) {
+    return {
+      success: false,
+      errors: ["This backup belongs to a different account. Sign out or reset local learning data before importing it."],
+    };
+  }
 
+  const queueWarnings: string[] = [];
   try {
     await db.transaction(
       "rw",
@@ -409,6 +462,39 @@ export async function importProgressFromObject(
         await importProjectSelfAssessments(incoming.projectSelfAssessments ?? [], mode);
         await importReviewHistory(incoming.reviewHistory ?? [], mode);
 
+        // Replace mode reconciles exported queue rows with the uploads just
+        // generated from restored entity rows. A fully synchronized backup often
+        // has an empty exported queue; that must not erase the generated upload
+        // needed to make the cloud match the restored state. Original pending
+        // or failed mutation identities are preserved only when the backup's
+        // account owner matches this device. Unowned or foreign backups never
+        // execute queue-only hidden mutations; their entity-backed state is
+        // still regenerated into valid uploads above.
+        if (mode === "replace" && incoming.syncQueue) {
+          const generatedRows = (await db.syncQueue.toArray()) as SyncQueueItem[];
+          const ownerVerified = Boolean(backupEmail && currentEmail && backupEmail === currentEmail);
+          const executableImported: SyncQueueItem[] = [];
+          if (ownerVerified) {
+            for (const row of incoming.syncQueue) {
+              const executable = executableSyncQueueSchema.safeParse(row);
+              if (executable.success) executableImported.push(row as SyncQueueItem);
+              else queueWarnings.push(`Skipped invalid queued mutation ${row.entityType}:${row.entityId}`);
+            }
+          } else if (incoming.syncQueue.length > 0) {
+            queueWarnings.push("Skipped imported queue rows because backup account ownership could not be verified; restored records were re-queued safely.");
+          }
+
+          const reconciled = new Map<string, SyncQueueItem>();
+          for (const row of executableImported) reconciled.set(executableQueueKey(row), row);
+          for (const row of generatedRows) {
+            const key = executableQueueKey(row);
+            if (!reconciled.has(key)) reconciled.set(key, row);
+          }
+
+          await db.syncQueue.clear();
+          if (reconciled.size > 0) await db.syncQueue.bulkPut([...reconciled.values()]);
+        }
+
         if (incoming.localProfile) {
           const existingProfile = await db.localProfile.toArray();
           if (mode === "replace" || existingProfile.length === 0) {
@@ -425,7 +511,7 @@ export async function importProgressFromObject(
     };
   }
 
-  return { success: true, errors: [], counts: preview.counts };
+  return { success: true, errors: queueWarnings, counts: preview.counts };
 }
 
 async function mergeOrReplaceLessons(
@@ -562,7 +648,7 @@ async function importBookmarks(
   for (const item of incoming) {
     const existing = mode === "merge" ? await db.bookmarks.get(item.id) : undefined;
     if (!existing) {
-      await putAndQueue(db.bookmarks, "bookmark", { ...item, syncStatus: "pending" });
+      await putAndQueue(db.bookmarks, "bookmark", { ...item, syncStatus: "pending" }, item.deletedAt ? "delete" : "update");
       continue;
     }
     // Deletion is authoritative via tombstones, never by absence.
@@ -716,13 +802,14 @@ async function importProjectSelfAssessments(
 async function putAndQueue<T extends { id: string; localRevision: number }>(
   table: { put: (item: T) => Promise<unknown> },
   entityType: string,
-  record: T
+  record: T,
+  operation: "create" | "update" | "delete" = "update"
 ) {
   await table.put(record);
-  await syncQueue.enqueue({
+  await syncQueue.enqueueInTransaction({
     entityType,
     entityId: record.id,
-    operation: "update",
+    operation,
     payload: record,
     baseRevision: record.localRevision,
   });
@@ -749,6 +836,21 @@ export async function resetLocalLearningData(): Promise<void> {
       ...createBase({ id: "pre-reset-backup" }),
       payload: snapshot,
     });
+    // Resetting the device learning store deliberately ends the old account
+    // association as well; otherwise the next sign-in would be rejected as an
+    // account mismatch even though the protected learner data no longer exists.
+    const profile = (await db.localProfile.toArray())[0];
+    if (profile) {
+      await db.localProfile.update(profile.id, {
+        email: null,
+        displayName: null,
+        isAuthenticated: false,
+        lastSyncAt: null,
+        lastMergedEmail: null,
+        syncStatus: "pending",
+        updatedAt: nowIso(),
+      });
+    }
   });
 }
 

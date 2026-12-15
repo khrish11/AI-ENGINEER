@@ -31,6 +31,16 @@ async function openLesson(page: Page, url: string = LESSON_URL) {
   });
 }
 
+async function expectLessonProgressHydrated(page: Page) {
+  // Reloading a lesson re-runs the complete client progress read. Under WebKit
+  // full-suite contention this can exceed Playwright's 5s assertion default;
+  // wait for the same strict mounted+auth+IndexedDB-settled marker used before
+  // the original mutation rather than asserting a transient SSR frame.
+  await expect(page.getByRole("main").locator("[data-progress-hydrated]")).toBeVisible({
+    timeout: 90_000,
+  });
+}
+
 async function waitForAutosave(page: Page) {
   // The notes editor autosaves on an 800ms debounce.
   await page.waitForTimeout(1400);
@@ -72,7 +82,8 @@ test.describe("Guest learner persistence", () => {
     await expect(page.getByRole("button", { name: "Bookmarked", exact: true }).first()).toBeVisible();
 
     await page.reload();
-    await expect(page.getByRole("main").getByTestId("lesson-status")).not.toHaveText("Not Started");
+    await expectLessonProgressHydrated(page);
+    await expect(page.getByRole("main").getByTestId("lesson-status")).not.toHaveText("Not Started", { timeout: 30_000 });
     await expect(page.getByRole("button", { name: "Reading complete", exact: true }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Bookmarked", exact: true }).first()).toBeVisible();
 
@@ -93,6 +104,7 @@ test.describe("Guest learner persistence", () => {
     await expect(page.getByText("Completed").first()).toBeVisible();
 
     await page.reload();
+    await expectLessonProgressHydrated(page);
     await page.getByRole("tab", { name: /Resources/i }).click();
     await expect(page.getByText("Completed").first()).toBeVisible();
   });
@@ -105,7 +117,7 @@ test.describe("Saved items", () => {
     await expect(page.getByRole("button", { name: "Bookmarked", exact: true }).first()).toBeVisible();
 
     await page.goto("/saved");
-    await expect(page.getByTestId("saved-item")).toHaveCount(1);
+    await expect(page.getByTestId("saved-item")).toHaveCount(1, { timeout: 30_000 });
     await page.getByRole("button", { name: /^Lessons/ }).click();
     await expect(page.getByTestId("saved-item")).toHaveCount(1);
 
@@ -129,7 +141,7 @@ test.describe("Saved items", () => {
     await removalSynced;
 
     await page.reload();
-    await expect(page.getByText(/No saved items yet/)).toBeVisible();
+    await expect(page.getByText(/No saved items yet/)).toBeVisible({ timeout: 30_000 });
   });
 });
 

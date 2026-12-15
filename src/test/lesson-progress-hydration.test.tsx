@@ -50,6 +50,10 @@ vi.mock("@/hooks/useStudySession", () => ({
   useStudySession: () => undefined,
 }));
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
 import { LessonProgressControls } from "@/components/curriculum/lesson-progress-controls";
 
 const availability = { hasVideo: false, hasQuiz: false, hasProject: false, hasResources: false };

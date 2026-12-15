@@ -17,7 +17,7 @@ import { analyzeCapacity } from "@/lib/roadmap/capacity";
 import { formatMinutes } from "@/lib/roadmap/config";
 import { formatLongDate, todayIso } from "@/lib/roadmap/dates";
 import type { CompletionSets } from "@/lib/roadmap/progress";
-import type { RoadmapSettings, RoadmapStore } from "@/lib/roadmap/types";
+import type { RoadmapStore } from "@/lib/roadmap/types";
 
 export function RescheduleDialog({
   open,

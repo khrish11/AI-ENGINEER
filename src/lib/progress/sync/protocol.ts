@@ -26,6 +26,8 @@ export const SyncRequestSchema = z.object({
   clientBatchId: z.string().uuid(),
   deviceId: z.string().uuid(),
   lastSyncCursor: z.string().max(100).nullable().optional(),
+  accountEmail: z.string().email().max(320).optional(),
+  accountUserId: z.string().min(1).max(100).optional(),
   mutations: z.array(MutationSchema).max(500).default([]),
 });
 

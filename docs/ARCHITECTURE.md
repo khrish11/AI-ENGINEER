@@ -6,11 +6,11 @@
 ### 1. Architectural Philosophy & Principles
 
 AI Engineer OS is built around five core architectural pillars:
-1. **Decoupled Identity & Revisions**: Canonical lesson identities exist independently from transient Git commit snapshots. Updating the upstream curriculum revisions never cascades, breaks, or orphans user progress.
+1. **Decoupled Identity & Revisions**: Canonical lesson identities exist independently from transient Git commit snapshots. Installing a revised pinned curriculum snapshot never cascades, breaks, or orphans user progress.
 2. **Deterministic, Idempotent Synchronization**: Offline-first learning via Dexie.js (IndexedDB) synchronizes to PostgreSQL using discrete immutable study sessions, revision-aware note merges, monotonic status state machines, and client-generated batch idempotency keys.
 3. **Realistic Phased MVP Delivery**: A focused learner-facing MVP (Phases 1–4) prioritizes curriculum navigation, rich lesson reading with original attribution, verified resource discovery, project catalog links, and robust local/account progress tracking before layering advanced automated grading or dynamic schedulers.
 4. **Sandboxed Security**: Learner coding exercises and project submissions never execute arbitrary code on the application server. Third-party media (YouTube) renders exclusively in sandboxed iframes.
-5. **Synergy with Upstream Tooling**: Pinned Git revisions provide deterministic, offline-capable content, while upstream live APIs and Model Context Protocol (MCP) servers are utilized for version checking and AI coding agent tool integration.
+5. **Self-Contained Curriculum Distribution**: The repository-owned pinned curriculum snapshot provides deterministic, offline-capable content. AI Engineer OS exposes its own MCP tools without depending on an external curriculum service.
 
 ---
 
@@ -57,13 +57,11 @@ graph TB
     subgraph DataTier ["Data Tier"]
         Postgres[(PostgreSQL 16 Relational Database)]
         DrizzleORM["Drizzle ORM (Type-Safe Query Builder & Migrations)"]
-        CurriculumRepo["Upstream Git Repository (Pinned Commit)"]
-        UpstreamAPI["Upstream Live API (api/v1/catalog)"]
+        CurriculumRepo["Repository-Owned Pinned Curriculum Snapshot"]
         
         RouteHandlers --> DrizzleORM
         DrizzleORM --> Postgres
         ImportCLI --> CurriculumRepo
-        ImportCLI -.-> UpstreamAPI
     end
 
     Client <--> Edge
@@ -113,9 +111,9 @@ classDiagram
 
 - `canonical_lessons.id` (UUID) is the **sole genuine immutable identity**. Never changes, never depends on upstream paths or titles. All user progress, notes, bookmarks, and learning plan items reference this UUID.
 - `canonical_lessons.content_hash` (SHA-256) is a **fingerprint for change detection and possible identity matching**, never the identity itself. It enables detection of renamed/moved lessons and assists in ambiguous mapping decisions, but the UUID remains the authoritative identity.
-- When an upstream update occurs, a new `curriculum_revisions` record is created with its corresponding `lesson_revisions`.
+- When a revised pinned snapshot is installed, a new `curriculum_revisions` record is created with its corresponding `lesson_revisions`.
 - `user_lesson_progress`, `notes`, `bookmarks`, and `learning_plan_items` bind strictly to `canonical_lessons(id)`.
-- **Upstream Changes Handling**:
+- **Curriculum Revision Handling**:
   - **Renamed/Moved**: `content_hash` matches → retain `id`, update `current_slug`, add old path to `lesson_aliases`. No progress disruption.
   - **Split/Merged**: `content_hash` not found → create new records, flag originals as deprecated. Requires manual review for progress mapping.
   - **Removed**: Lesson marked deprecated, never deleted. User progress preserved for historical record.
@@ -171,16 +169,11 @@ Status cannot be demoted by an older client:
 
 ---
 
-### 5. Upstream Curriculum API & MCP Strategy
+### 5. Pinned Curriculum Distribution & MCP Strategy
 
-The upstream repository exposes both static files and dynamic endpoints:
-- `api/v1/catalog.js`: Published catalog JSON endpoint.
-- `api/mcp.js`: Model Context Protocol server exposing curriculum inspection tools.
+AI Engineer OS distributes a pinned curriculum snapshot in `curriculum/pinned` so application builds, CI, validators, and deployments do not depend on a live external repository or network service. The snapshot revision is `c81651a83aff5f7bf307ffe4392f0d97f3b27ad6`; required copyright and license attribution is centralized in `THIRD_PARTY_NOTICES.md`.
 
-#### Architectural Decision:
-1. **Primary Source-of-Truth**: The **Pinned Git Revision** (`c81651a83aff5f7bf307ffe4392f0d97f3b27ad6`) is the sole immutable foundation for curriculum ingestion. This guarantees complete offline availability, deterministic builds, and cryptographic verification without external uptime dependencies.
-2. **Upstream Live API Usage**: The updater CLI (`npm run upstream:check-updates`) optionally probes `https://aiengineeringfromscratch.com/api/v1/catalog` to detect new upstream versions or lesson additions before running a Git pull.
-3. **AI Engineer OS MCP Server Adapter**: In Phase 8, AI Engineer OS implements an internal Model Context Protocol server (`src/mcp/`) allowing AI coding agents (Claude Desktop, Cursor, Antigravity) to query local curriculum lessons, search topics, and inspect the learner's active roadmap tasks.
+AI Engineer OS implements its own Model Context Protocol server (`src/mcp/`), allowing authorized AI coding agents to query local curriculum lessons, search topics, and inspect learner roadmap state through the application's own API contract.
 
 ---
 
