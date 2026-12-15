@@ -417,3 +417,13 @@ The owner subsequently authorized commit, branch push, PR creation, and isolated
 - Manual acceptance blocker: no separate Google OAuth client is configured for Preview, so `/api/auth/status` reports `configured:false` and `providers:[]`. Production Google OAuth credentials were not copied. Configure a staging OAuth client and its redirect URI before disposable-account acceptance.
 
 Production promotion remains prohibited until the owner gives separate explicit production-release authorization after successful isolated acceptance.
+
+## Staging acceptance addendum — 2026-12-15
+
+A genuine release-blocking defect was found only in a fresh browser: cloud restoration restored the roadmap/note/completion, but Continue Learning initially returned to the completed first lesson. The cloud lesson row omitted local routing metadata. Commit `2cba2f6bad89e732adf80894a3289975c2b7cf44` preserves lesson title/href/phase metadata in server sync metadata and restore paths, with a PostgreSQL round-trip regression test.
+
+Focused verification passed (4/4 sync API tests, 59/59 sync/merge/concurrency tests, typecheck, lint, production build). Final hosted checks are green: validate, e2e, audit, Vercel, Preview Comments, and Devin Review.
+
+Final fresh-profile restoration passed without reload. Evidence files: `reports/ui-review/staging-final-fresh-context-evidence.json` and `.png`. Continue Learning is `/curriculum/00-setup-and-tooling/02-git-and-collaboration?tab=read`; cloud/local/server state agree on 81 roadmap weeks, one completed lesson, the exact acceptance note, and a drained queue.
+
+All staging mutations remained in the isolated Preview database/account. PR #15 remains unmerged; production remains unpromoted and unchanged.

@@ -381,3 +381,13 @@ Candidate fingerprints are recorded in `reports/ui-review/devin-candidate-finger
 - Hosted unauthenticated verification: `/api/health/live` 200, `/api/health/ready` 200, `/api/v1/phases` 200 with all 20 phases, protected dashboard/roadmap/curriculum routes render the sign-in gate, and Vercel runtime errors report none.
 - Manual authentication blocker: Preview currently has no Google OAuth client configured (`/api/auth/status` returns `configured:false`, `providers:[]`). The production Google OAuth credentials were not copied, per instructions. A separate staging OAuth client or explicit owner-approved credential arrangement is required before disposable-account acceptance.
 - Production remains untouched: no merge, promotion, production deployment, production environment mutation, production database mutation, destructive operation, or paid infrastructure purchase.
+
+## Staging acceptance completion — 2026-12-15
+
+PR #15 head `2cba2f6bad89e732adf80894a3289975c2b7cf44` fixes the fresh-browser Continue Learning defect discovered during acceptance. Root cause: the server dropped lesson href/title/phase metadata, so cloud-restored progress could not resolve to canonical roadmap items. The fix round-trips that metadata through `user_lesson_progress.metadata`, cloud snapshots, remote deltas, and local restore.
+
+Verification for the fix: PostgreSQL sync API regression 4/4; focused sync/merge/concurrency tests 59/59; typecheck PASS; lint PASS; production build PASS. Hosted checks at final head: validate PASS, e2e PASS, audit PASS, Vercel PASS, Vercel Preview Comments PASS, Devin Review PASS.
+
+Final isolated fresh-browser evidence: `reports/ui-review/staging-final-fresh-context-evidence.json` and `reports/ui-review/staging-final-fresh-context-dashboard.png`. A brand-new Chrome profile restored without reload: 81 roadmap weeks, exact acceptance note, one completed lesson, zero pending queue rows, `lastSuccessfulSync` `2026-12-15T05:48:13.580Z`; server independently showed 1 lesson row, 1 completed lesson, 1 note, exact note present, 81 roadmap weeks. Dashboard Continue Learning correctly targets `/curriculum/00-setup-and-tooling/02-git-and-collaboration?tab=read`.
+
+The complete authenticated staging acceptance checklist passed in the isolated Preview only: Google sign-in, dashboard, roadmap creation, Continue Learning, curriculum progress, lesson completion, note persistence, automatic sync, manual Sync now, server acknowledgement, timestamp, queue drainage, backup export, session recovery, and fresh-browser restoration. Production was not merged, deployed, promoted, or mutated.
