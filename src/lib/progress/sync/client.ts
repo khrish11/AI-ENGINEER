@@ -253,6 +253,10 @@ export async function applyRemoteChanges(changes: QueuedRemoteChange[]): Promise
             startedAt: (data.startedAt as string | null) ?? null,
             completedAt: (data.completedAt as string | null) ?? null,
             masteredAt: (data.masteredAt as string | null) ?? null,
+            lessonTitle: (data.title as string | null) ?? null,
+            lessonHref: (data.href as string | null) ?? null,
+            phaseSlug: (data.phaseSlug as string | null) ?? null,
+            phaseNumber: typeof data.phaseNumber === "number" ? data.phaseNumber : null,
           });
           break;
         }
@@ -283,6 +287,10 @@ export async function applyRemoteChanges(changes: QueuedRemoteChange[]): Promise
               ? existing.masteryScore
               : Math.max(existing.masteryScore ?? 0, remoteMastery),
           needsReview: existing.needsReview || Boolean(data.needsReview),
+          lessonTitle: existing.lessonTitle ?? (data.title as string | null) ?? null,
+          lessonHref: existing.lessonHref ?? (data.href as string | null) ?? null,
+          phaseSlug: existing.phaseSlug ?? (data.phaseSlug as string | null) ?? null,
+          phaseNumber: existing.phaseNumber ?? (typeof data.phaseNumber === "number" ? data.phaseNumber : null),
           updatedAt: change.updatedAt,
           syncStatus: "synced",
         });

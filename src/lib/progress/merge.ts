@@ -24,6 +24,8 @@ export interface CloudLesson {
   localRevision?: number;
   title?: string | null;
   href?: string | null;
+  phaseSlug?: string | null;
+  phaseNumber?: number | null;
 }
 
 export interface CloudNote {
@@ -302,8 +304,8 @@ async function mergeLessons(cloudLessons: CloudLesson[], summary: MergeSummary) 
         lessonId,
         lessonTitle: merged.title ?? null,
         lessonHref: merged.href ?? null,
-        phaseSlug: null,
-        phaseNumber: null,
+        phaseSlug: merged.phaseSlug ?? null,
+        phaseNumber: merged.phaseNumber ?? null,
       }),
       lessonId,
       status: merged.status,

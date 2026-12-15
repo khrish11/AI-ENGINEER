@@ -294,6 +294,15 @@ async function persistLessonProgress(
     (flags.filter(Boolean).length / Math.max(1, flags.length)) * 100
   );
 
+  const existingMetadata = (existing[0]?.metadata ?? {}) as Record<string, unknown>;
+  const metadata = {
+    ...existingMetadata,
+    lessonTitle: typeof payload.lessonTitle === "string" ? payload.lessonTitle : existingMetadata.lessonTitle ?? null,
+    lessonHref: typeof payload.lessonHref === "string" ? payload.lessonHref : existingMetadata.lessonHref ?? null,
+    phaseSlug: typeof payload.phaseSlug === "string" ? payload.phaseSlug : existingMetadata.phaseSlug ?? null,
+    phaseNumber: typeof payload.phaseNumber === "number" ? payload.phaseNumber : existingMetadata.phaseNumber ?? null,
+  };
+
   if (existing[0]) {
     await db
       .update(userLessonProgress)
@@ -311,6 +320,7 @@ async function persistLessonProgress(
         masteredAt: existing[0].masteredAt ?? toDate(payload.masteredAt),
         localRevision: Math.max(existing[0].localRevision, 0) + 1,
         syncStatus: "synced",
+        metadata,
         updatedAt: new Date(),
       })
       .where(eq(userLessonProgress.id, existing[0].id));
@@ -332,6 +342,7 @@ async function persistLessonProgress(
     completedAt: toDate(payload.completedAt),
     masteredAt: toDate(payload.masteredAt),
     syncStatus: "synced",
+    metadata,
   });
 }
 

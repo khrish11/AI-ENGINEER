@@ -80,6 +80,10 @@ describeWithDb("sync API (PostgreSQL)", () => {
             status: "completed",
             readingComplete: true,
             completedAt: "2026-10-17T09:00:00.000Z",
+            lessonTitle: "Dev Environment",
+            lessonHref: "/curriculum/00-setup-and-tooling/01-dev-environment",
+            phaseSlug: "00-setup-and-tooling",
+            phaseNumber: 0,
           },
           baseRevision: 0,
         },
@@ -121,6 +125,12 @@ describeWithDb("sync API (PostgreSQL)", () => {
       );
     expect(lessons).toHaveLength(1);
     expect(lessons[0].status).toBe("completed");
+    expect(lessons[0].metadata).toMatchObject({
+      lessonTitle: "Dev Environment",
+      lessonHref: "/curriculum/00-setup-and-tooling/01-dev-environment",
+      phaseSlug: "00-setup-and-tooling",
+      phaseNumber: 0,
+    });
   });
 
   it("never downgrades lesson status from a stale client", async () => {
@@ -171,6 +181,13 @@ describeWithDb("sync API (PostgreSQL)", () => {
     expect(snapshot.lessons.some((row: { lessonId: string }) => row.lessonId === lessonId)).toBe(
       true
     );
+    const lesson = snapshot.lessons.find((row: { lessonId: string }) => row.lessonId === lessonId);
+    expect(lesson).toMatchObject({
+      title: "Dev Environment",
+      href: "/curriculum/00-setup-and-tooling/01-dev-environment",
+      phaseSlug: "00-setup-and-tooling",
+      phaseNumber: 0,
+    });
   });
 
   it("rejects requests without a session instead of trusting a client userId", async () => {
