@@ -15,7 +15,7 @@ export default function LandscapeCanvas({ kind, onUnavailable }: { kind: Surface
     let renderer: THREE.WebGLRenderer;
     try { renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" }); }
     catch { onUnavailable(); return; }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
     renderer.domElement.setAttribute("aria-hidden", "true");
     element.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
@@ -27,7 +27,9 @@ export default function LandscapeCanvas({ kind, onUnavailable }: { kind: Surface
     controls.target.set(0, -.15, 0); controls.update(); controls.saveState();
     scene.add(new THREE.HemisphereLight(0xc0f2ec, 0x332719, 2));
     const light = new THREE.DirectionalLight(0xffffff, 2.5); light.position.set(1, 4, 3); scene.add(light);
-    const geometry = new THREE.PlaneGeometry(3.6, 3.6, 96, 96);
+    // 64x64 keeps the surface smooth while roughly halving vertex cost
+    // versus 96x96 — meaningful on software-GL and integrated GPUs.
+    const geometry = new THREE.PlaneGeometry(3.6, 3.6, 64, 64);
     geometry.rotateX(-Math.PI / 2);
     const positions = geometry.attributes.position;
     let minH = Infinity, maxH = -Infinity;

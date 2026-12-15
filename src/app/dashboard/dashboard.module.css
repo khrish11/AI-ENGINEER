@@ -128,6 +128,12 @@
 .storage svg { flex: none; }
 .loading, .heroLoading { display: grid; place-items: center; min-height: 12rem; color: rgb(var(--muted-foreground)); font-size: .9rem; }
 .heroLoading { min-height: 17rem; background: rgb(var(--surface)); border-block: 1px solid rgb(var(--border)); }
+/* The loaded hero is much taller on narrow viewports (phase-path grid +
+   copy + plan footer stack). Reserve closer to the real height so the
+   loading→content swap does not shift the layout. */
+@media (max-width: 700px) {
+  .heroLoading { min-height: 34rem; }
+}
 
 @media (max-width: 1100px) {
   .roadmapTop { flex-direction: column-reverse; align-items: stretch; }
