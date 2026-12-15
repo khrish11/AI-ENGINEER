@@ -71,7 +71,7 @@ export function RoadmapSummaryCard() {
                 ? `${phaseTitle(nextLesson.phaseSlug)} · ${formatMinutes(nextLesson.minutes)} estimated lesson time`
                 : "Review your completed roadmap or explore another topic at your own pace."}
           </p>
-          {nextLesson && <div className="mt-3 space-y-2 text-sm leading-relaxed text-muted-foreground">
+          {nextLesson && <div className="mt-3 space-y-2 text-sm leading-relaxed text-muted-foreground min-h-[4.75rem]">
             {objective && objective.id === nextId && <p><span className="font-medium text-foreground">Learning objective: </span>{objective.text}</p>}
             <p>{record?.status === "in_progress" ? "Resume your unfinished lesson. Your saved activities are preserved." : "This is the first unfinished lesson in your scheduled learning sequence, including any earlier work still outstanding."}</p>
           </div>}
