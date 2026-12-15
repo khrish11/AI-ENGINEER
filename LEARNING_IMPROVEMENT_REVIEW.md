@@ -506,7 +506,7 @@ The application no longer depends on a live external curriculum repository. The 
 
 ### Isolated Preview acceptance
 
-Vercel deployment `dpl_2gVopF5z5Ub5EfuYYVjAWXzhF6GY` for commit `4344e0da02c2dadafd220d54a3636b7da67a81cd` is READY on the isolated Preview project. Health endpoints passed. Authenticated disposable-account acceptance passed in the isolated browser context: signed-in user `mindgamerthelegend@gmail.com`, dashboard loaded, sync status `Synced`, 81 roadmap weeks restored, one completed Dev Environment lesson, the acceptance note present locally and on the server, zero queue rows/pending mutations, and Continue Learning correctly targeted `/curriculum/00-setup-and-tooling/02-git-and-collaboration?tab=read`. Evidence: `reports/ui-review/staging-final-fresh-context-evidence.json`.
+Vercel deployment `dpl_2gVopF5z5Ub5EfuYYVjAWXzhF6GY` for commit `4344e0da02c2dadafd220d54a3636b7da67a81cd` is READY on the isolated Preview project. Health endpoints passed. Authenticated disposable-account acceptance passed in the isolated browser context: the designated disposable acceptance account, dashboard loaded, sync status `Synced`, 81 roadmap weeks restored, one completed Dev Environment lesson, the acceptance note present locally and on the server, zero queue rows/pending mutations, and Continue Learning correctly targeted `/curriculum/00-setup-and-tooling/02-git-and-collaboration?tab=read`. Evidence: `reports/ui-review/staging-final-fresh-context-evidence.json`.
 
 ### Production compatibility, release, and rollback
 
