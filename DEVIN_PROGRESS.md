@@ -485,3 +485,35 @@ Remaining before release verdict: complete Playwright suite, clean change invent
 ## 2026-12-15 — compressed curriculum snapshot correction
 
 Devin Review skipped the first independence commit because the raw 3,555-file curriculum snapshot exceeded its diff-size limit. To preserve repository independence without an unreviewable PR, the candidate is being corrected to commit `curriculum/pinned-snapshot.tar.xz` (SHA-256 `15bcdf7d3b8df6a0d33ec9256c5c8b6aff166b5fba2a9224fef47df3fdf0d535`) instead of the raw extracted tree. `src/scripts/ensure-curriculum-snapshot.ts` extracts the archive automatically for importer/resource validation; `curriculum/pinned/phases/` is now an ignored local cache. A clean extraction followed by `resources:validate` passed. This is a packaging correction only; canonical curriculum content and attribution are unchanged.
+
+
+## Final PR review resolution and repository-independence checkpoint — 2026-12-15
+
+Final implementation candidate before this documentation checkpoint: `4344e0da02c2dadafd220d54a3636b7da67a81cd` on `codex/learning-continuity`.
+
+### Review-thread disposition
+
+All 23 GitHub review threads were inspected, answered with thread-specific evidence, and resolved. They collapse into 18 distinct findings and 5 duplicate/related instances: 17 confirmed defects were fixed; 1 performance concern was classified as an accepted non-blocking limitation after mitigation. No false positives and no unfixed release-blocking findings remain. Major fixes cover cross-tab/stale roadmap protection, backup queue restoration and ownership, account-switch isolation, transient auth recovery, concurrent lesson metadata persistence, cloud metadata restoration, excluded-lesson continuation, required-vs-optional resources, malformed portfolio routing and recovery, curriculum resilience, theme hydration, queue indexing, and integration-test database safety.
+
+### Final verification evidence
+
+- Full Vitest regression: **63 files / 512 tests passed**.
+- PostgreSQL synchronization integration coverage included overlapping lesson metadata, stale roadmap revision, and account-mismatch regressions.
+- Typecheck: pass. Lint: pass. Validators: resources, roadmap, projects, assessments, and MCP all pass.
+- Production build: pass using the Next.js 16 `proxy` convention.
+- Focused portfolio Playwright: **4/4 passed**, including publish/unpublish eventual 404.
+- Hosted checks on `4344e0da02c2dadafd220d54a3636b7da67a81cd`: `validate`, `e2e`, `audit`, `Devin Review`, `Vercel`, and `Vercel Preview Comments` all pass.
+- Production dependency audit: zero vulnerabilities. Development audit retains four moderate esbuild advisories through drizzle-kit; the advertised forced fix is a breaking downgrade and was not applied.
+- Credential scan hits were reviewed as localhost test passwords, documented placeholders, or synthetic curriculum examples; no real credential was identified.
+
+### Repository independence
+
+The application no longer depends on a live external curriculum repository. The distributable source of truth is `curriculum/pinned-snapshot.tar.xz` (SHA-256 `15bcdf7d3b8df6a0d33ec9256c5c8b6aff166b5fba2a9224fef47df3fdf0d535`), automatically extracted to the ignored local `curriculum/pinned/phases` cache. Active promotional references, owner-profile links, upstream branding, and personal examples were removed. The final scan found only legally required provenance/attribution in `THIRD_PARTY_NOTICES.md`, pinned-curriculum notices, curriculum importer/service metadata, API documentation, and this report. Those references are retained because the adapted curriculum is MIT licensed and attribution/copyright must be preserved. No Git history or fork metadata was rewritten.
+
+### Isolated Preview acceptance
+
+Vercel deployment `dpl_2gVopF5z5Ub5EfuYYVjAWXzhF6GY` for commit `4344e0da02c2dadafd220d54a3636b7da67a81cd` is READY on the isolated Preview project. Health endpoints passed. Authenticated disposable-account acceptance passed in the isolated browser context: signed-in user `mindgamerthelegend@gmail.com`, dashboard loaded, sync status `Synced`, 81 roadmap weeks restored, one completed Dev Environment lesson, the acceptance note present locally and on the server, zero queue rows/pending mutations, and Continue Learning correctly targeted `/curriculum/00-setup-and-tooling/02-git-and-collaboration?tab=read`. Evidence: `reports/ui-review/staging-final-fresh-context-evidence.json`.
+
+### Production compatibility, release, and rollback
+
+The changes are backward-compatible with the production schema: lesson metadata uses the existing JSONB column, roadmap protection is transactional application logic, and account ownership fields are protocol validation inputs. No production learner-data deletion or destructive migration is required. Release procedure: owner reviews PR #15, merges the final head, allows the normal production deployment, then verifies health, authentication, dashboard, curriculum, sync, and portfolio smoke checks. Rollback procedure: use Vercel rollback to the production baseline deployment/commit `71462a2e8f316573f0e7674002b7923c983ca208` or a reviewed git revert; do not delete learner data. Production promotion remains unauthorized until the owner explicitly approves it.
