@@ -178,7 +178,7 @@ export function WeekTimeline({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Timeline filter">
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Timeline filter">
         {(
           [
             ["all", "All weeks"],
@@ -190,8 +190,7 @@ export function WeekTimeline({
           <button
             key={value}
             type="button"
-            role="tab"
-            aria-selected={filter === value}
+            aria-pressed={filter === value}
             onClick={() => setFilter(value)}
             className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan ${
               filter === value

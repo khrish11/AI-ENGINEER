@@ -134,6 +134,11 @@ export function RoadmapPageClient() {
       <div className="space-y-4" aria-busy="true">
         <div className="h-24 rounded-xl bg-muted animate-pulse" />
         <div className="h-64 rounded-xl bg-muted animate-pulse" />
+        <div className="space-y-2" aria-hidden="true">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="h-16 rounded-xl bg-muted/60 animate-pulse" />
+          ))}
+        </div>
       </div>
     );
   }

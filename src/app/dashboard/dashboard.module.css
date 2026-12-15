@@ -151,3 +151,19 @@
   .planFacts { gap: .8rem 1.5rem; }
   .sectionHeading h2, .panelHeading h2 { font-size: 1.08rem; }
 }
+
+/* Loading skeletons sized to the populated layout so the hydration swap
+   stays within the CLS budget. Heights mirror the metric panel and the
+   recent-lessons/bookmarks columns at each breakpoint. */
+.skeletonPanel, .skeletonBlock { border-radius: 0.9rem; background: rgb(var(--surface)); border: 1px solid rgb(var(--border)); animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+.skeletonPanel { min-height: 15rem; margin-block-end: 1.5rem; }
+.skeletonColumns { display: grid; gap: 1.5rem; grid-template-columns: 1fr; }
+.skeletonBlock { min-height: 22rem; }
+@media (min-width: 900px) {
+  .skeletonColumns { grid-template-columns: 1fr 1fr; }
+  .skeletonBlock { min-height: 26rem; }
+}
+@media (max-width: 700px) {
+  .skeletonPanel { min-height: 32rem; }
+  .skeletonBlock { min-height: 20rem; }
+}
