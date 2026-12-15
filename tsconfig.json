@@ -38,6 +38,7 @@
   "exclude": [
     "node_modules",
     "upstream",
+    "curriculum/pinned",
     "scripts/tmp-*"
   ]
 }
