@@ -15,7 +15,7 @@ export default function LandscapeCanvas({ kind, onUnavailable }: { kind: Surface
     let renderer: THREE.WebGLRenderer;
     try { renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" }); }
     catch { onUnavailable(); return; }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
     renderer.domElement.setAttribute("aria-hidden", "true");
     element.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
@@ -27,16 +27,59 @@ export default function LandscapeCanvas({ kind, onUnavailable }: { kind: Surface
     controls.target.set(0, -.15, 0); controls.update(); controls.saveState();
     scene.add(new THREE.HemisphereLight(0xc0f2ec, 0x332719, 2));
     const light = new THREE.DirectionalLight(0xffffff, 2.5); light.position.set(1, 4, 3); scene.add(light);
-    const geometry = new THREE.PlaneGeometry(3.6, 3.6, 48, 48);
+    // 64x64 keeps the surface smooth while roughly halving vertex cost
+    // versus 96x96 — meaningful on software-GL and integrated GPUs.
+    const geometry = new THREE.PlaneGeometry(3.6, 3.6, 64, 64);
     geometry.rotateX(-Math.PI / 2);
     const positions = geometry.attributes.position;
-    for (let i = 0; i < positions.count; i++) positions.setY(i, heightAt(kind, positions.getX(i), positions.getZ(i)));
+    let minH = Infinity, maxH = -Infinity;
+    for (let i = 0; i < positions.count; i++) {
+      const h = heightAt(kind, positions.getX(i), positions.getZ(i));
+      positions.setY(i, h);
+      if (h < minH) minH = h;
+      if (h > maxH) maxH = h;
+    }
     geometry.computeVertexNormals();
-    const material = new THREE.MeshStandardMaterial({ color: 0x205558, side: THREE.DoubleSide, roughness: .72, metalness: .12 });
+    // Custom observatory shader: height-ramp teal surface, iso-contour
+    // lines, technical grid, warm key light and a subtle fresnel rim.
+    const material = new THREE.ShaderMaterial({
+      side: THREE.DoubleSide,
+      uniforms: {
+        uMin: { value: minH },
+        uMax: { value: maxH },
+        uDeep: { value: new THREE.Color(0x0d2928) },
+        uMesh: { value: new THREE.Color(0x3fae9f) },
+        uRim: { value: new THREE.Color(0x9fe8dd) },
+        uLight: { value: new THREE.Vector3(0.42, 0.86, 0.3).normalize() },
+      },
+      vertexShader: `
+        varying float vH; varying vec3 vN; varying vec3 vW; varying vec2 vUv;
+        void main() {
+          vH = position.y; vN = normalize(normalMatrix * normal); vUv = uv;
+          vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz;
+          gl_Position = projectionMatrix * viewMatrix * w;
+        }`,
+      fragmentShader: `
+        uniform float uMin; uniform float uMax; uniform vec3 uDeep; uniform vec3 uMesh; uniform vec3 uRim; uniform vec3 uLight;
+        varying float vH; varying vec3 vN; varying vec3 vW; varying vec2 vUv;
+        void main() {
+          float t = clamp((vH - uMin) / max(uMax - uMin, 1e-4), 0.0, 1.0);
+          vec3 base = mix(uDeep, uMesh, pow(t, 0.8));
+          float diff = 0.42 + 0.58 * max(dot(normalize(vN), uLight), 0.0);
+          // Iso-contours on the loss function itself.
+          float iso = abs(fract(vH * 9.0) - 0.5);
+          float isoLine = 1.0 - smoothstep(0.0, 0.045, iso);
+          // Technical projection grid.
+          vec2 g = abs(fract(vUv * 24.0) - 0.5);
+          float grid = (1.0 - smoothstep(0.0, 0.06, min(g.x, g.y))) * 0.14;
+          // Fresnel rim toward the camera.
+          vec3 vDir = normalize(cameraPosition - vW);
+          float rim = pow(1.0 - abs(dot(vDir, normalize(vN))), 3.0) * 0.55;
+          vec3 col = base * diff + uRim * (isoLine * 0.34 + grid + rim);
+          gl_FragColor = vec4(col, 1.0);
+        }`,
+    });
     const mesh = new THREE.Mesh(geometry, material); scene.add(mesh);
-    const wireGeometry = new THREE.WireframeGeometry(geometry);
-    const wireMaterial = new THREE.LineBasicMaterial({ color: 0x90d3ca, transparent: true, opacity: .28 });
-    scene.add(new THREE.LineSegments(wireGeometry, wireMaterial));
     const points = descentPath(kind).map(p => new THREE.Vector3(...p));
     // A narrow tube stays legible on high-DPI screens where WebGL lines are 1px.
     const curve = new THREE.CatmullRomCurve3(points);
@@ -46,18 +89,20 @@ export default function LandscapeCanvas({ kind, onUnavailable }: { kind: Surface
     const beadGeometry = new THREE.SphereGeometry(.062, 14, 10);
     const beadMaterial = new THREE.MeshBasicMaterial({ color: 0xffd586 });
     const bead = new THREE.Mesh(beadGeometry, beadMaterial); scene.add(bead);
+    controls.autoRotate = true; controls.autoRotateSpeed = 0.55;
     let frame = 0, step = 1, last = 0, playing = true, visible = true;
     const draw = () => renderer.render(scene, camera);
     const tick = (now: number) => {
       frame = 0;
       if (!visible || document.hidden || !playing) return;
-      if (now - last >= 40) {
+      if (step < points.length && now - last >= 40) {
         step = Math.min(points.length, step + 1); last = now;
-        pathGeometry.setDrawRange(0, (step - 1) * 36); bead.position.copy(curve.getPointAt((step - 1) / (points.length - 1))); draw();
+        pathGeometry.setDrawRange(0, (step - 1) * 36); bead.position.copy(curve.getPointAt((step - 1) / (points.length - 1)));
       }
-      if (step < points.length) frame = requestAnimationFrame(tick);
+      controls.update(); draw();
+      frame = requestAnimationFrame(tick);
     };
-    const start = () => { if (!frame && playing && visible && !document.hidden && step < points.length) frame = requestAnimationFrame(tick); };
+    const start = () => { if (!frame && playing && visible && !document.hidden) frame = requestAnimationFrame(tick); };
     pathGeometry.setDrawRange(0, 0); bead.position.copy(points[0]);
     controls.addEventListener("change", draw);
     const resize = new ResizeObserver(() => {
@@ -79,7 +124,7 @@ export default function LandscapeCanvas({ kind, onUnavailable }: { kind: Surface
       cancelAnimationFrame(frame); resize.disconnect(); visibility.disconnect(); controls.dispose();
       document.removeEventListener("visibilitychange", start);
       renderer.domElement.removeEventListener("webglcontextlost", lost);
-      geometry.dispose(); material.dispose(); wireGeometry.dispose(); wireMaterial.dispose();
+      geometry.dispose(); material.dispose();
       pathGeometry.dispose(); pathMaterial.dispose(); beadGeometry.dispose(); beadMaterial.dispose();
       renderer.dispose(); renderer.domElement.remove(); actions.current = null;
     };

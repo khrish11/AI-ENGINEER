@@ -2,10 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { BookOpen, CheckCircle, Clock, GitCommit, Search, X } from "lucide-react";
+import { BookOpen, CheckCircle, ChevronDown, Clock, GitCommit, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useRoadmapSnapshot } from "@/hooks/useRoadmapSnapshot";
 import { nextActionableItem } from "@/lib/roadmap/next-action";
+import { SpatialMap } from "@/components/curriculum/spatial-map";
 
 export interface PhaseDisplayData {
   number: number;
@@ -39,6 +40,17 @@ export function CurriculumExplorerClient({
   const [collapsed, setCollapsed] = React.useState<string[]>([]);
   const [preferencesReady, setPreferencesReady] = React.useState(false);
   const [jumpRequested, setJumpRequested] = React.useState(false);
+  // Compact toolbar on small screens: secondary bulk actions collapse into a
+  // disclosure so the tier pills and count stay reachable without scrolling.
+  const [compactTools, setCompactTools] = React.useState(false);
+  React.useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const q = window.matchMedia("(max-width: 639px)");
+    const update = () => setCompactTools(q.matches);
+    update();
+    q.addEventListener("change", update);
+    return () => q.removeEventListener("change", update);
+  }, []);
 
   const phaseCounts = React.useMemo(() => {
     const map = new Map<string, { started: number; completed: number }>();
@@ -92,6 +104,15 @@ export function CurriculumExplorerClient({
     document.getElementById(`phase-${currentPhase}`)?.focus();
     setJumpRequested(false);
   }, [jumpRequested, currentPhase]);
+  const [view, setView] = React.useState<"list" | "map">("list");
+  const mapPhases = React.useMemo(() => filteredPhases.map((phase) => {
+    const counts = phaseCounts.get(phase.slug) ?? { started: 0, completed: 0 };
+    const status: "completed" | "current" | "started" | "upcoming" =
+      counts.completed >= phase.lessonCount && phase.lessonCount > 0 ? "completed"
+      : phase.slug === currentPhase ? "current"
+      : counts.started > 0 ? "started" : "upcoming";
+    return { slug: phase.slug, number: phase.number, title: phase.title, lessonCount: phase.lessonCount, status };
+  }), [filteredPhases, phaseCounts, currentPhase]);
   const hasFilter = Boolean(searchQuery || selectedTier !== "all");
   function resetFilters() {
     setSearchQuery("");
@@ -144,33 +165,59 @@ export function CurriculumExplorerClient({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by tier">
-          {["all", "foundations", "intermediate", "advanced", "mastery"].map((tier) => (
-            <button key={tier} type="button" aria-pressed={selectedTier === tier} onClick={() => setSelectedTier(tier)}
-              className={`min-h-10 rounded-full border px-4 text-sm font-medium capitalize transition-colors ${selectedTier === tier ? "border-accent-cyan bg-accent-cyan text-[rgb(var(--action-foreground))]" : "border-border bg-transparent text-muted-foreground hover:border-foreground/50 hover:text-foreground"}`}>
-              {tier}
-            </button>
-          ))}
-        </div>
-        <div className="my-4 flex min-h-8 items-center justify-between gap-4">
-          <p role="status" className="text-sm text-muted-foreground">
-            {filteredPhases.length} of {initialPhases.length} phases
-          </p>
-          {hasFilter && filteredPhases.length > 0 && (
-            <button type="button" onClick={resetFilters} className="min-h-9 text-sm font-medium text-accent-cyan underline-offset-4 hover:underline">
-              Reset filters
-            </button>
-          )}
-        </div>
-        <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="Phase navigation">
-          <button type="button" disabled={!currentPhase} onClick={() => {
-            resetFilters();
-            setCollapsed(values => values.filter(slug => slug !== currentPhase));
-            setJumpRequested(true);
-          }} className="min-h-11 rounded border border-border px-3 text-sm font-medium disabled:opacity-50">Jump to My Phase</button>
-          <button type="button" onClick={() => setCollapsed([])} className="min-h-11 rounded border border-border px-3 text-sm">Expand All</button>
-          <button type="button" onClick={() => setCollapsed(initialPhases.map(phase => phase.slug))} className="min-h-11 rounded border border-border px-3 text-sm">Collapse All</button>
-          <button type="button" onClick={() => setCollapsed(initialPhases.filter(phase => phase.lessonCount > 0 && (phaseCounts.get(phase.slug)?.completed ?? 0) >= phase.lessonCount).map(phase => phase.slug))} className="min-h-11 rounded border border-border px-3 text-sm">Collapse completed phases</button>
+        <div className="mb-5 space-y-3 rounded-2xl border border-border bg-card p-3 sm:p-4" role="group" aria-label="Curriculum controls">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by tier">
+            {["all", "foundations", "intermediate", "advanced", "mastery"].map((tier) => (
+              <button key={tier} type="button" aria-pressed={selectedTier === tier} onClick={() => setSelectedTier(tier)}
+                className={`min-h-9 sm:min-h-10 rounded-full border px-3 sm:px-4 text-xs sm:text-sm font-medium capitalize transition-colors ${selectedTier === tier ? "border-accent-cyan bg-accent-cyan text-[rgb(var(--action-foreground))]" : "border-border bg-transparent text-muted-foreground hover:border-foreground/50 hover:text-foreground"}`}>
+                {tier}
+              </button>
+            ))}
+          </div>
+          {(() => {
+            const jumpButton = (
+              <button type="button" disabled={!currentPhase} onClick={() => {
+                resetFilters();
+                setView("list");
+                setCollapsed(values => values.filter(slug => slug !== currentPhase));
+                setJumpRequested(true);
+              }} className="min-h-10 sm:min-h-11 rounded border border-accent-cyan/40 bg-accent-cyan/10 px-3 text-sm font-medium text-accent-cyan disabled:opacity-50">Jump to My Phase</button>
+            );
+            const bulkGroup = (
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Expand and collapse phases">
+                <button type="button" onClick={() => setCollapsed([])} className="min-h-10 sm:min-h-11 rounded border border-border px-3 text-sm">Expand All</button>
+                <button type="button" onClick={() => setCollapsed(initialPhases.map(phase => phase.slug))} className="min-h-10 sm:min-h-11 rounded border border-border px-3 text-sm">Collapse All</button>
+                <button type="button" onClick={() => setCollapsed(initialPhases.filter(phase => phase.lessonCount > 0 && (phaseCounts.get(phase.slug)?.completed ?? 0) >= phase.lessonCount).map(phase => phase.slug))} className="min-h-10 sm:min-h-11 rounded border border-border px-3 text-sm">Collapse completed phases</button>
+              </div>
+            );
+            return compactTools ? (
+              <>
+                {jumpButton}
+                <details className="group/tools">
+                  <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 text-sm font-medium text-muted-foreground [&::-webkit-details-marker]:hidden">
+                    Phase tools
+                    <ChevronDown aria-hidden="true" size={15} className="transition-transform group-open/tools:rotate-180" />
+                  </summary>
+                  <div className="pt-2">{bulkGroup}</div>
+                </details>
+              </>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Phase navigation">
+                {jumpButton}
+                {bulkGroup}
+              </div>
+            );
+          })()}
+          <div className="flex min-h-8 items-center justify-between gap-4 border-t border-border/60 pt-3">
+            <p role="status" className="text-sm text-muted-foreground">
+              {filteredPhases.length} of {initialPhases.length} phases
+            </p>
+            {hasFilter && filteredPhases.length > 0 && (
+              <button type="button" onClick={resetFilters} className="min-h-9 text-sm font-medium text-accent-cyan underline-offset-4 hover:underline">
+                Reset filters
+              </button>
+            )}
+          </div>
         </div>
 
         {filteredPhases.length === 0 ? (
@@ -191,11 +238,24 @@ export function CurriculumExplorerClient({
             >
               {flat ? "Show spine view" : "Show flat list"}
             </button>
-            <div className="hidden md:flex flex-wrap items-center gap-4 text-xs text-muted-foreground" aria-hidden="true">
-              <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 bg-action" /> Completed / Current</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 border border-depth bg-background" /> Ahead on path</span>
+            <div className="flex items-center gap-2">
+              <div role="group" aria-label="Curriculum view" className="inline-flex rounded-full border border-border p-0.5">
+                {(["list", "map"] as const).map((v) => (
+                  <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}
+                    className={`min-h-9 rounded-full px-3.5 text-xs font-semibold capitalize ${view === v ? "bg-accent-cyan text-[rgb(var(--action-foreground))]" : "text-muted-foreground hover:text-foreground"}`}>
+                    {v === "list" ? "List" : "Spatial map"}
+                  </button>
+                ))}
+              </div>
+              <div className="hidden md:flex flex-wrap items-center gap-4 text-xs text-muted-foreground" aria-hidden="true">
+                <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 bg-action" /> Completed / Current</span>
+                <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 border border-depth bg-background" /> Ahead on path</span>
+              </div>
             </div>
           </div>
+            {view === "map" ? (
+              <SpatialMap phases={mapPhases} />
+            ) : (
             <ol className={`phase-sequence ${flat ? "phase-flat" : ""}`} aria-label="Ordered curriculum phases">
               {filteredPhases.map((phase) => {
                 const { started, completed } = phaseCounts.get(phase.slug) ?? { started: 0, completed: 0 };
@@ -244,7 +304,7 @@ export function CurriculumExplorerClient({
                     </article></li>
                 );
               })}
-            </ol></div>
+            </ol>)}</div>
         )}
       </section>
 

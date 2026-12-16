@@ -19,9 +19,22 @@ import { useAllProjectEvidence } from "@/hooks/useProjectEvidence";
 import { filterProjects, projectCatalog } from "@/lib/projects/catalog";
 import type { ProjectDefinition, ProjectLevel } from "@/lib/projects/schema";
 import { auditPrerequisites } from "@/lib/projects/completion";
+import { ProjectArt } from "@/components/projects/project-art";
 import { Clock, FolderKanban } from "lucide-react";
 
 const LEVELS: ProjectLevel[] = ["beginner", "intermediate", "advanced", "capstone"];
+
+const FILTER_ACRONYMS = new Set(["ai", "api", "cli", "llm", "mcp", "ml", "nlp", "rag", "sql", "ui"]);
+
+function labelizeFilterOption(slug: string): string {
+  return slug
+    .replace(/[-_]+/g, " ")
+    .replace(/\b\w+/g, (word) =>
+      FILTER_ACRONYMS.has(word.toLowerCase())
+        ? word.toUpperCase()
+        : word.charAt(0).toUpperCase() + word.slice(1)
+    );
+}
 
 export default function ProjectsPage() {
   const [search, setSearch] = React.useState("");
@@ -72,11 +85,15 @@ export default function ProjectsPage() {
     [levels, phaseSlug, skill, track, search]
   );
 
+  const advancedFilterCount =
+    (phaseSlug !== "all" ? 1 : 0) + (skill !== "all" ? 1 : 0) + (track !== "all" ? 1 : 0);
+
   return (
     <PageLayout>
       <div className="container mx-auto px-4 md:px-6 py-6 md:py-8 space-y-8 max-w-7xl">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-border">
           <div>
+            <p className="obs-eyebrow mb-1">Proof-of-work studio</p>
             <div className="flex items-center gap-2.5 mb-1.5">
               <h1 className="text-4xl font-semibold leading-tight tracking-[-0.055em] text-foreground">Project Studio</h1>
               <Badge variant="secondary">Proof-of-Work</Badge>
@@ -89,7 +106,7 @@ export default function ProjectsPage() {
           </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-xs text-muted-foreground space-y-1">
             <span>Search</span>
             <Input
@@ -98,48 +115,6 @@ export default function ProjectsPage() {
               placeholder="Vector RAG, attention, MCP…"
               aria-label="Search projects"
             />
-          </label>
-          <label className="text-xs text-muted-foreground space-y-1">
-            <span>Phase</span>
-            <select
-              className="h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm text-foreground"
-              value={phaseSlug}
-              onChange={(e) => setPhaseSlug(e.target.value)}
-              aria-label="Filter by phase"
-            >
-              <option value="all">All phases</option>
-              {phaseOptions.map((slug) => (
-                <option key={slug} value={slug}>{slug}</option>
-              ))}
-            </select>
-          </label>
-          <label className="text-xs text-muted-foreground space-y-1">
-            <span>Skill</span>
-            <select
-              className="h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm text-foreground"
-              value={skill}
-              onChange={(e) => setSkill(e.target.value)}
-              aria-label="Filter by skill"
-            >
-              <option value="all">All skills</option>
-              {skillOptions.map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-          </label>
-          <label className="text-xs text-muted-foreground space-y-1">
-            <span>Track</span>
-            <select
-              className="h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm text-foreground"
-              value={track}
-              onChange={(e) => setTrack(e.target.value)}
-              aria-label="Filter by career track"
-            >
-              <option value="all">All tracks</option>
-              {trackOptions.map((t) => (
-                <option key={t} value={t}>{t}</option>
-              ))}
-            </select>
           </label>
           <fieldset className="text-xs text-muted-foreground">
             <legend className="mb-1">Level</legend>
@@ -168,6 +143,79 @@ export default function ProjectsPage() {
             </div>
           </fieldset>
         </div>
+
+        <details className="group rounded-lg border border-border bg-surface/50">
+          <summary className="flex min-h-10 cursor-pointer items-center justify-between gap-3 px-3 text-sm font-medium text-foreground select-none">
+            <span>
+              Advanced filters
+              {advancedFilterCount > 0 && (
+                <span className="ml-2 rounded-full bg-accent-cyan/15 px-2 py-0.5 text-xs font-semibold text-accent-cyan">
+                  {advancedFilterCount} active
+                </span>
+              )}
+            </span>
+            <span className="text-xs text-muted-foreground">Phase, skill, track</span>
+          </summary>
+          <div className="grid gap-3 border-t border-border/60 px-3 py-3 sm:grid-cols-3">
+            <label className="text-xs text-muted-foreground space-y-1">
+              <span>Phase</span>
+              <select
+                className="h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm text-foreground"
+                value={phaseSlug}
+                onChange={(e) => setPhaseSlug(e.target.value)}
+                aria-label="Filter by phase"
+              >
+                <option value="all">All phases</option>
+                {phaseOptions.map((slug) => (
+                  <option key={slug} value={slug}>{labelizeFilterOption(slug)}</option>
+                ))}
+              </select>
+            </label>
+            <label className="text-xs text-muted-foreground space-y-1">
+              <span>Skill</span>
+              <select
+                className="h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm text-foreground"
+                value={skill}
+                onChange={(e) => setSkill(e.target.value)}
+                aria-label="Filter by skill"
+              >
+                <option value="all">All skills</option>
+                {skillOptions.map((s) => (
+                  <option key={s} value={s}>{labelizeFilterOption(s)}</option>
+                ))}
+              </select>
+            </label>
+            <label className="text-xs text-muted-foreground space-y-1">
+              <span>Track</span>
+              <select
+                className="h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm text-foreground"
+                value={track}
+                onChange={(e) => setTrack(e.target.value)}
+                aria-label="Filter by career track"
+              >
+                <option value="all">All tracks</option>
+                {trackOptions.map((t) => (
+                  <option key={t} value={t}>{labelizeFilterOption(t)}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {advancedFilterCount > 0 && (
+            <div className="flex justify-end border-t border-border/60 px-3 py-2">
+              <button
+                type="button"
+                className="text-xs font-medium text-accent-cyan hover:underline"
+                onClick={() => {
+                  setPhaseSlug("all");
+                  setSkill("all");
+                  setTrack("all");
+                }}
+              >
+                Clear advanced filters
+              </button>
+            </div>
+          )}
+        </details>
 
         <p className="text-xs text-muted-foreground" data-testid="project-count">
           {filtered.length} of {projectCatalog.length} projects
@@ -354,8 +402,9 @@ function ProjectCard({
   prereqMissing: string[];
 }) {
   return (
-    <Card variant="interactive" className="flex flex-col justify-between">
+    <Card variant="interactive" className="obs-tilt flex flex-col justify-between">
       <CardHeader className="pb-3">
+        <ProjectArt project={project} />
         <div className="flex items-center justify-between mb-2">
           <Badge variant={LEVEL_BADGE[project.level]} className="capitalize">
             {project.level}

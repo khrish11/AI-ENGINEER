@@ -118,6 +118,7 @@ export function AnalyticsPageClient() {
     <div className="container mx-auto px-4 md:px-6 py-6 md:py-8 space-y-6 max-w-7xl">
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-border">
         <div>
+          <p className="obs-eyebrow mb-1">Learning observatory · metrics</p>
           <h1 className="text-4xl font-semibold leading-tight tracking-[-0.055em] text-foreground">Analytics</h1>
           <p className="text-sm text-muted-foreground mt-1.5">
             Every number here is derived from your stored lesson, session, assessment and
@@ -168,16 +169,17 @@ export function AnalyticsPageClient() {
 
         {/* ------------------------- Overview ------------------------- */}
         <TabsContent value="overview" className="mt-6 space-y-6">
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="obs-instrument">
+            <div className="obs-inst-head">
+              <h2 className="obs-eyebrow">Primary metrics</h2>
+              <span className="font-mono text-[10px] text-muted-foreground">DERIVED FROM REAL RECORDS</span>
+            </div>
+            <div className="obs-ruler mx-3.5" aria-hidden="true" />
+            <div className="grid gap-3 p-3.5 sm:grid-cols-2 lg:grid-cols-4">
             <MetricCard
               label="Lessons completed"
               value={overview.lessonsCompleted.toString()}
-              hint={`${curriculum.canonicalTotal} canonical lesson identities (541 in the curriculum)`}
-            />
-            <MetricCard
-              label="Lessons mastered"
-              value={overview.lessonsMastered.toString()}
-              hint="Mastered canonical identities"
+              hint={`${curriculum.canonicalTotal} canonical lessons · ${curriculum.byPhase.reduce((sum, phase) => sum + phase.occurrences, 0)} scheduled occurrences`}
             />
             <MetricCard
               label="Curriculum progress"
@@ -193,37 +195,60 @@ export function AnalyticsPageClient() {
               hint={`${overview.studyTime.sessionCount} valid sessions`}
             />
             <MetricCard
-              label="Projects completed"
-              value={overview.projectsCompleted.toString()}
-              hint={`${overview.projectsMastered} mastered, ${overview.projectsInProgress} active`}
-            />
-            <MetricCard
-              label="Assessments taken"
-              value={overview.assessmentsTaken.toString()}
-              hint="Valid attempts recorded"
-            />
-            <MetricCard
-              label="Roadmap progress"
-              value={overview.roadmapProgress === null ? "—" : `${overview.roadmapProgress}%`}
-              hint="From your plan, when one exists"
-            />
-            <MetricCard
               label="Current streak"
               value={streaks ? `${streaks.currentStreak}d` : "—"}
               hint={`A study day = ≥ ${streaks?.minSessionMinutes ?? 10} min of recorded sessions`}
             />
+            </div>
+            <div className="obs-inst-foot">
+              <span className="text-[11px] text-muted-foreground">Counts exclude invalid or partial sessions.</span>
+            </div>
           </div>
+
+          <details className="rounded-lg border border-border bg-surface/50">
+            <summary className="flex min-h-10 cursor-pointer items-center px-3 text-sm font-medium text-foreground select-none">
+              More metrics
+            </summary>
+            <div className="grid gap-3 border-t border-border/60 px-3 py-3 sm:grid-cols-2 lg:grid-cols-4">
+              <MetricCard
+                label="Lessons mastered"
+                value={overview.lessonsMastered.toString()}
+                hint="Mastered canonical identities"
+              />
+              <MetricCard
+                label="Projects completed"
+                value={overview.projectsCompleted.toString()}
+                hint={`${overview.projectsMastered} mastered, ${overview.projectsInProgress} active`}
+              />
+              <MetricCard
+                label="Assessments taken"
+                value={overview.assessmentsTaken.toString()}
+                hint="Valid attempts recorded"
+              />
+              <MetricCard
+                label="Roadmap progress"
+                value={overview.roadmapProgress === null ? "—" : `${overview.roadmapProgress}%`}
+                hint="From your plan, when one exists"
+              />
+            </div>
+          </details>
 
           <div className="grid gap-6 lg:grid-cols-2">
             <CompletionVelocity lessons={bundle?.sources.lessons ?? []} periodStart={new Date(periodStart)} />
-            <div className="border-t border-border py-6">
-              <h3 className="text-lg font-semibold">Daily study time</h3>
-              <p className="mt-1 text-sm text-muted-foreground mb-5">
-                {study && study.stats.sessionCount > 0
-                  ? `Total ${formatStudyTime(study.stats.totalSeconds)} across ${study.stats.sessionCount} recorded sessions.`
-                  : "Recorded study sessions per day."}
-              </p>
-              <DailyStudyChart daily={study?.stats.daily ?? []} />
+            <div className="obs-instrument">
+              <div className="obs-inst-head">
+                <h3 className="text-base font-semibold">Daily study time</h3>
+                <span className="obs-eyebrow">Sessions</span>
+              </div>
+              <div className="obs-ruler mx-3.5" aria-hidden="true" />
+              <div className="p-3.5">
+                <p className="mt-1 text-sm text-muted-foreground mb-5">
+                  {study && study.stats.sessionCount > 0
+                    ? `Total ${formatStudyTime(study.stats.totalSeconds)} across ${study.stats.sessionCount} recorded sessions.`
+                    : "Recorded study sessions per day."}
+                </p>
+                <DailyStudyChart daily={study?.stats.daily ?? []} />
+              </div>
             </div>
           </div>
 
@@ -520,7 +545,7 @@ function MetricCard({ label, value, hint }: { label: string; value: string; hint
     <Card variant="data">
       <CardHeader className="p-4 pb-1.5">
         <CardDescription className="text-xs font-medium">{label}</CardDescription>
-        <CardTitle className="font-mono text-2xl font-semibold tracking-tight">{value}</CardTitle>
+        <CardTitle className="obs-readout font-mono text-2xl font-semibold tracking-tight">{value}</CardTitle>
       </CardHeader>
       <CardContent className="p-4 pt-0 text-xs text-muted-foreground">{hint}</CardContent>
     </Card>

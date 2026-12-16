@@ -103,8 +103,19 @@
 
 .landscape-canvas {
   width: 100%;
-  height: clamp(270px, 30vw, 420px);
+  height: clamp(340px, 34vw, 540px);
   cursor: grab;
+}
+
+/* Reserve the interactive scene's footprint before it mounts so the
+   poster→canvas swap cannot shift the landing layout (CLS). */
+@media (min-width: 900px) {
+  .landscape-frame {
+    min-height: calc(clamp(340px, 34vw, 540px) + 64px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
 }
 
 .landscape-canvas:active {
@@ -624,4 +635,114 @@
   top: 100%;
   height: 13px;
   border-left: 2px solid rgb(var(--depth) / .5);
+}
+/* ── Observatory motion + visual tokens ─────────────────────────────── */
+:root {
+  --obs-fast: 140ms;
+  --obs-normal: 220ms;
+  --obs-progress: 420ms;
+  --obs-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --obs-ease-inout: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --obs-fast: 0ms;
+    --obs-normal: 0ms;
+    --obs-progress: 0ms;
+  }
+}
+
+/* Technical eyebrow label used across instrument panels and headers. */
+.obs-eyebrow {
+  font-family: ui-monospace, monospace;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: rgb(var(--depth));
+}
+
+/* Instrument panel — bordered technical surface with header/footer chrome. */
+.obs-instrument {
+  border: 1px solid rgb(var(--border));
+  border-radius: var(--radius-content);
+  background: rgb(var(--surface) / 0.6);
+  overflow: hidden;
+}
+
+.obs-inst-head,
+.obs-inst-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.625rem 0.875rem;
+}
+
+.obs-inst-head {
+  border-bottom: 1px solid rgb(var(--border) / 0.6);
+}
+
+.obs-inst-foot {
+  border-top: 1px solid rgb(var(--border) / 0.6);
+}
+
+/* Instrument ruler tick-strip — technical calibration edge for panel heads. */
+.obs-ruler {
+  height: 7px;
+  background-image: repeating-linear-gradient(
+    to right,
+    rgb(var(--depth) / 0.5) 0 1px,
+    transparent 1px 9px
+  );
+  background-size: 100% 3px;
+  background-repeat: no-repeat;
+  background-position: bottom;
+}
+
+/* Metric emphasis — tabular instrument readout. */
+.obs-readout {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* Genuine progress fill animation — animates toward real values only. */
+[role="progressbar"] > div,
+.obs-fill {
+  transition: width var(--obs-progress) var(--obs-ease-out);
+}
+
+/* Bounded content entry — opacity + 4px rise, no loading gate. */
+@media (prefers-reduced-motion: no-preference) {
+  .obs-enter {
+    animation: obs-enter var(--obs-normal) var(--obs-ease-out) both;
+  }
+  @keyframes obs-enter {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+/* Dashboard phase-path: current-phase instrument glow. */
+.phase-mini-path li[data-state="current"] a {
+  box-shadow: 0 0 0 2px rgb(var(--action)), 0 0 18px rgb(var(--action) / 0.45);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .phase-mini-path li[data-state="current"] a {
+    animation: obs-current-pulse 2.6s ease-in-out infinite;
+  }
+  @keyframes obs-current-pulse {
+    0%, 100% { box-shadow: 0 0 0 2px rgb(var(--action)), 0 0 10px rgb(var(--action) / 0.3); }
+    50% { box-shadow: 0 0 0 2px rgb(var(--action)), 0 0 22px rgb(var(--action) / 0.55); }
+  }
+  /* Project-card perspective tilt — bounded, 1-2px elevation only. */
+  .obs-tilt {
+    transition: transform var(--obs-fast) var(--obs-ease-out), box-shadow var(--obs-fast) var(--obs-ease-out);
+  }
+  .obs-tilt:hover {
+    transform: perspective(900px) rotateX(1.2deg) rotateY(-1.2deg) translateY(-2px);
+    box-shadow: 0 14px 34px rgb(0 0 0 / 0.28);
+  }
 }

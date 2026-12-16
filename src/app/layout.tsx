@@ -8,13 +8,13 @@ import { ServiceWorkerRegistration } from "@/components/service-worker-registrat
 const display = Space_Grotesk({
   variable: "--font-display",
   subsets: ["latin"],
-  display: "swap",
+  display: "optional",
 });
 
 const jetbrains = JetBrains_Mono({
   variable: "--font-jetbrains",
   subsets: ["latin"],
-  display: "swap",
+  display: "optional",
 });
 
 export const metadata: Metadata = {

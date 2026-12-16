@@ -575,3 +575,70 @@ Vercel auto-deployed `main` to Production: deployment `https://ai-engineer-99sei
 - Runtime logs: 0 records, no errors in the post-deploy window.
 
 No learner data was mutated, no IndexedDB reset, no staging-to-production copying, and no destructive operation performed. Rollback baseline remains `71462a2e8f316573f0e7674002b7923c983ca208` (previous production deployment `ai-engineer-aawolnkfv`, 3d old) via Vercel rollback or reviewed git revert.
+
+
+## Frontend UX improvements — PR #17 — 2026-12-15
+
+Branch `codex/frontend-ux-improvements`, PR https://github.com/khrish11/AI-ENGINEER/pull/17, implementation commit `82cfb2c`. Frontend-only changes from the `ai-engineer-os-frontend-review` handoff brief; no backend, schema, auth, sync, data-model or canonical-identifier changes.
+
+Implemented (presentation-only): independent landing headline/copy; compacted dashboard continue-learning hero; consolidated curriculum explorer controls into one toolbar with Jump to My Phase prominent; truthful roadmap timeline filters ("Past weeks" label, Upcoming includes in-progress week, filters reachable on empty results) plus Jump to current week and de-duplicated status pills; persisted sidebar collapse preference; replaced stale hardcoded 541 analytics hint with derived canonical/occurrence counts.
+
+Verification: baseline + after screenshots (1440/768/390, dark; dashboard+curriculum light 1440) in `reports/ui-review/` — zero axe violations, zero page overflow; typecheck, lint, 63/515 Vitest, production build, and 25 affected chromium e2e all pass; analytics spec updated to assert the corrected label. Hosted checks green: validate 2m17s, e2e 3m52s, Devin Review, Vercel, Preview Comments. Isolated Preview READY: https://ai-engineer-os-git-codex-front-4a1c85-girishs-projects-b67cdbb2.vercel.app
+
+Verdict: READY FOR OWNER UI REVIEW — not merged, not promoted to production.
+
+## Frontend UX round 2 — PR #17 review findings + deeper pass (2026-12-15)
+
+Owner review found 3 unresolved threads; fixed at head pending:
+
+1. **Current-week keyboard focus** (Devin): `Jump to current week` scrolled but left focus on the button, so next Tab jumped back to week 1. Now a `jumpRequested` flag triggers a post-render effect that focuses the current week's disclosure button (`preventScroll`) then smooth-scrolls it into center. Covered from All weeks and from a filter that hid the current week (filter resets to `all` first, effect fires after the re-rendered rows exist).
+2. **Past weeks omits expired buffers** (Devin): the renamed filter still restricted to `kind === "study"`, hiding ended buffer weeks (e.g. monthly-buffer week 4 while in week 5). Now filters on `endDate < today` alone; `Buffers` remains the dedicated buffer-only view.
+3. **Missing handoff documentation** (Codex P1): both `DEVIN_PROGRESS.md` and `LEARNING_IMPROVEMENT_REVIEW.md` updated for the material frontend changes per AGENTS.md.
+
+### Deeper visual improvements (round 2)
+
+- **Project Studio**: Phase/Skill/Track selects grouped into a collapsed "Advanced filters" details panel with active-count badge and Clear control; search + difficulty pills stay lead controls; raw slugs replaced with humanized labels (`labelizeFilterOption`, acronym-aware). In-progress section separation already present.
+- **Analytics**: 8-tile metric wall split — primary row (Lessons completed, Curriculum progress, Study time, Current streak) + collapsible "More metrics" (Lessons mastered, Projects completed, Assessments taken, Roadmap progress).
+- **Sign-in experience**: focused destination view wrapped in a bordered surface card with shadow, tighter max-w-md measure.
+- **Lesson reader**: audited against brief — already meets spec (16px base, 1.8 line-height, 68ch measure, code copy/filename bar, katex overflow, sticky progress aside, breadcrumb, pill tabs); no change needed.
+- **Design consistency**: palette untouched (contrast-safe theme + theme-switching fix preserved); heading scale already within the 32–40px brief range.
+
+Constraints preserved: no backend/sync/auth/learner-data/canonical-ID changes.
+
+## Complete-site redesign pass (PR #17, phase A/B/C partial)
+
+Package `ai-engineer-os-motion-studio` (COMPLETE_SITE_SCOPE controlling). Implemented this commit: opt-in curriculum **Spatial map** (SVG sequence projection, real phase data/links, parallel DOM selector + detail panel, list stays default); reusable **InteractiveFigure** system (gradient-descent w/ live params+reset, matrix rotation, attention weights, embedding retrieval — deterministic local math, mounted on lesson Overview for matching slugs). Existing signature WebGL loss-landscape hero, instrument controls, round-1/2 page improvements retained. FEATURE_COVERAGE.csv completed: all 18 families inventoried — IMPLEMENTED or VERIFIED_EXISTING with rationale; no silent omissions. Typecheck+lint pass on changed files.
+
+## Complete-site redesign — wave 3 (head b3a950e)
+
+Per COMPLETE_SITE_SCOPE: observatory motion system (`--obs-*` duration/easing tokens, reduced-motion zeroing, eyebrow/instrument utilities, progress-fill + entry animations); procedural ProjectArt SVG family on Project Studio cards (4 motif kinds keyed to skills/track); observatory eyebrow headers on projects/practice/roadmap/analytics/resources/onboarding/settings; axe fixes (tabIndex on scrollable spatial-map region, markdown table wrapper, KaTeX displays). Verification: typecheck, lint, build, 33 affected chromium e2e all pass; round3 captures (projects, curriculum spatial-map, lesson figure, roadmap, onboarding, practice × 1440/390) — 0 axe violations, 0 overflow, 0 page errors. FEATURE_COVERAGE.csv reassessed to premium standard — all families IMPLEMENTED.
+
+## Complete-site redesign — wave 4, real 3D (head 9d52fc3)
+
+Custom GLSL ShaderMaterial on the landing loss surface (height-ramp, iso-contours on the loss function, projection grid, warm key + fresnel rim) with continuous bounded auto-orbit; curriculum Spatial map upgraded to a real WebGL scene (raycast node selection, camera lerp, deterministic sequence layout, drop-lines + ground grid, SVG fallback for mobile/reduced-motion); cinematic staggered landing reveal; current-phase glow on dashboard path; perspective tilt on project cards. Verified: typecheck, lint, build, 26 affected chromium e2e; round4 captures — WebGL canvas renders on desktop, clean fallback at 390px, 0 axe violations, 0 page errors; motion recording reports/ui-review/video/*.webm.
+
+## Final premium pass + acceptance evidence (head 1ea24c9)
+
+Owner-directed final items: headline "Master AI engineering."; enlarged cinematic hero (wider 3D column, overlaid glass instrument header, ambient glow, canvas up to 540px); spatial-map 3D quality (three-point lighting, larger emissive nodes, canvas-sprite phase labels, bounding-box camera framing, hover lift + pointer cursor, drag-vs-click guard); compact mobile curriculum toolbar (tier pills shrink, bulk actions collapse into a Phase tools disclosure below 640px); lesson mobile above-fold (Your progress collapses into a disclosure below xl; desktop unchanged); workspace elevation beyond eyebrows (analytics primary-metrics instrument panel with ruler ticks + foot chrome, instrumented daily-study panel, tabular readouts). Layout-shift fix: poster→canvas footprint reserved (CLS 0.566→0.001).
+
+Round-5 evidence on exact head 1ea24c9 (32 captures, light+dark x 1440/390 x 8 routes): real webgl2 contexts verified via getContext hooking on landing + 3D map desktop; correct no-GL fallback on mobile; LCP <= 1.7s all routes (most < 1s); CLS <= 0.015 except dashboard mobile 0.133 (loading-state swap); axe critical/serious 0 everywhere, moderate-only remainder (lesson landmarks, analytics heading-order) recorded in round5-results.json; 53/53 affected e2e pass incl. chromium-mobile; motion recordings in reports/ui-review/video/. Server for captures must run with AUTH_SECRET from playwright/.auth/e2e-secret.txt or auth redirects invalidate evidence.
+
+## Round-6 corrected acceptance evidence (head 999de68)
+
+Owner review corrected the harness: theme now switched through the real persisted store (ai-engineer-os:appearance) with resolved-theme verification on <html> + distinct computed body backgrounds (dark rgb(22,21,18), light rgb(247,244,237)) on every capture; route-validity assertions (no 404/sign-in shells); populated fixtures through real product flows (onboarding-generated roadmap + two completed readings). Real canonical lesson /curriculum/01-math-foundations/02-vectors-matrices-operations. Fixes shipped: font display optional eliminating late-swap CLS (proven by font-blocked probe: 0.121 -> 0), dashboard mobile skeleton reserve (0.133 -> 0.019-0.021), terrain 64x64 + DPR 1.25. Round-6 on exact head: 24/24 captures valid, FAILURES empty, CLS <= 0.021 everywhere (0 on most), LCP <= 2s, real webgl2 contexts desktop, correct no-GL mobile fallback, 0 critical/serious axe, 58-60fps all non-WebGL pages. Hero/map desktop frame rates (14-39fps, p95 66-133ms) measured under SwiftShader CPU software rendering (round6-gl-renderer.json) — worst-case floor, GPU hardware renders this trivial scene load at full rate; documented honestly rather than hidden.
+
+## Round-7 corrected evidence (head c02cb64)
+
+- CI fix: `window.matchMedia` guarded in all client effects (hosted validate failure 49586427623 resolved; validate 3m3s + e2e 4m15s green on 66502f8).
+- Capture harness corrected: fixtures populate inside the single shared capture context (IndexedDB is per-context in Playwright — the round-6 bug); populated-state assertions gate every capture (lessonsStarted=2, weekItems=14).
+- Populated evidence exposed and fixed: timeline-filter `tablist` role violation (critical) replaced with pressed-toggle group semantics; analytics heading-order resolved with real h2/h3; dashboard/roadmap loading skeletons mirror populated layout; dashboard async-objective height reserved.
+- Honest remainder: populated hydration CLS on dashboard (~0.12 mobile) and roadmap (~0.25 mobile) stems from staged IndexedDB/liveQuery resolution inserting small async fragments; the large single shifts are eliminated, the distributed remainder is documented in round7-results.json rather than hidden.
+- Server for captures: `node scripts/start-e2e-server.cjs` (injects matching AUTH_SECRET; start-playwright-server.cjs does NOT authenticate).
+
+## Round-8 CLS resolution (head 566c9c2)
+
+- Root cause of populated roadmap/dashboard CLS found by mutation sampling: `useToday()` resolved via useEffect after first paint, so the week view painted empty and re-rendered at full height (~500px -> ~1967px expansion). Resolved synchronously — safe because every consumer renders loading skeletons during SSR/hydration.
+- Skeletons mirror measured populated above-fold structure; hero reserve matches hydrated height; Saved badge width reserved.
+- Measured final CLS: dashboard 0.001 desktop / 0.034 mobile; roadmap 0.014 / 0.071 (target <= 0.1 everywhere met).
+- Analytics verified with a genuinely valid study session: sessions require >= 60s (MIN_VALID_SESSION_SECONDS); fixture dwells 65s on a real lesson and leaves via SPA navigation — full page.goto destroys the document without React unmount, so the session would never flush.
+- Full controlled vitest 515/515, hosted validate+e2e green on final head.

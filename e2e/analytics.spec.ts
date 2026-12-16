@@ -202,7 +202,7 @@ test.describe("Analytics journey (§50)", () => {
     await expect(lessonsCompleted).toBeVisible();
     const overviewCard = lessonsCompleted.locator("..").locator("..");
     await expect(overviewCard.getByRole("heading")).toHaveText(/^\d+$/);
-    await expect(overviewCard).toContainText("canonical lesson identities (541 in the curriculum)");
+    await expect(overviewCard).toContainText(/542 canonical lessons · 542 scheduled occurrences/);
     const curriculumCard = page.getByText("Curriculum progress", { exact: true }).locator("..").locator("..");
     await expect(curriculumCard).toContainText(/of 542/);
     await expect(curriculumCard).toContainText(/lessons completed/);

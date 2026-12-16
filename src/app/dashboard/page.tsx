@@ -73,7 +73,7 @@ export default function DashboardPage() {
           <h1>Dashboard</h1>
           <Link href="/saved" className={styles.outlineLink}>
             <Bookmark size={16} aria-hidden="true" /> Saved
-            {!bookmarksLoading && !bookmarksError && <span className={styles.inlineCount}>{bookmarks.length}</span>}
+            <span className={styles.inlineCount}>{!bookmarksLoading && !bookmarksError ? bookmarks.length : ""}</span>
           </Link>
         </header>
 
@@ -84,7 +84,14 @@ export default function DashboardPage() {
         {error ? (
           <div role="alert" className={styles.loading}>{error} <button type="button" onClick={() => window.location.reload()}>Reload study activity</button></div>
         ) : loading ? (
-          <div className={styles.loading} role="status" aria-busy="true">Loading your study activity…</div>
+          <div role="status" aria-busy="true" aria-label="Loading your study activity">
+            <span className="sr-only">Loading your study activity…</span>
+            <div className={styles.skeletonPanel} />
+            <div className={styles.skeletonColumns}>
+              <div className={styles.skeletonBlock} />
+              <div className={styles.skeletonBlock} />
+            </div>
+          </div>
         ) : (
           <>
             <section className={styles.section} aria-labelledby="study-activity-heading">

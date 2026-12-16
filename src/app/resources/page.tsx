@@ -62,6 +62,7 @@ export default async function ResourcesPage({ searchParams }: ResourcesPageProps
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-border">
           <div>
+            <p className="obs-eyebrow mb-1">Curated registry · vetted sources</p>
             <div className="flex flex-wrap items-center gap-2 mb-1.5">
               <h1 className="text-4xl font-semibold leading-tight tracking-[-0.055em] text-foreground">
                 Learning Resources
