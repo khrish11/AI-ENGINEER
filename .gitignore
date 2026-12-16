@@ -94,3 +94,6 @@ scripts/tmp-*
 
 # Extracted pinned curriculum cache (the compressed snapshot is committed)
 curriculum/pinned/phases/
+
+# Cached production tracker script used by the analytics beacon verification harness
+scripts/.insights-script-cache.js

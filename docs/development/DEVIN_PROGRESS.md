@@ -693,3 +693,15 @@ Seven independent review findings addressed at the analytics integration:
 6. Regression tests: encoded usernames (`%2E`, `%2F`, doubly-encoded), prefix-boundary traps, memory-override write-failure paths — see `src/test/web-analytics-privacy.test.ts`.
 
 Key files: `src/components/web-analytics.tsx` (manual-mode normalized tracking + load gating), `src/lib/analytics/web-analytics-privacy.ts` (memory override), `src/components/settings/analytics-opt-out.tsx` (verified writes), `src/proxy.ts` (insights exclusion), `next.config.ts` (strict-origin).
+
+
+## 2026-07 — Analytics beacon investigation: root cause was Vercel anti-bot gating, not a defect
+
+Reported symptom: production tracker loads but `window.vaq` never drains, zero beacons. Root-caused with runtime evidence:
+
+1. **The production tracker script deliberately refuses to initialize in automation-detected browsers** — `if (r()) return;` where `r()` checks `navigator.webdriver` or a `Headless` user agent. Every earlier "failure" observation was a Playwright artifact. This is intentional Vercel bot filtering, not an integration bug.
+2. `window.vaq` is never cleared after draining (`forEach` without reset) — queue length is NOT a health signal; `window.vai` is.
+3. Verified correct behavior end-to-end with `scripts/verify-analytics-beacons.cjs` (evasion browser + real production script injection): anonymous landing exactly one clean beacon, SPA navigation counted once per navigation with no duplicates, `/settings`+`/onboarding` zero beacons, encoded portfolio usernames normalized in both `o` and `dp` channels, opted-out browsers never even request the script.
+4. Server-side confirmation via `aggregate_pageviews`: `/` counted, `/portfolio/~username` ingested — proof redaction reaches Vercel.
+
+**Operational rule: never verify analytics with a stock automation browser — it will always show zero beacons by design.** Use the harness.
