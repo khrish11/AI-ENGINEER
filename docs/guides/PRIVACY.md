@@ -16,3 +16,15 @@ links, devices, portfolio data, progress, notes, study history, assessments,
 project evidence, roadmap state, review history, and synchronization records.
 Local IndexedDB data is reset after the cloud deletion succeeds. OAuth provider
 accounts are external and are never implied to be deleted by this application.
+
+## Usage analytics
+
+The production deployment uses Vercel Web Analytics, a cookieless page-view
+measurement service. It records only the page path, referrer, and coarse
+device/browser/country data. Before any event leaves the browser, all query
+parameters and hash fragments are stripped (`src/components/web-analytics.tsx`),
+so callback URLs and parameters are never captured. Learner records, notes,
+progress, study sessions, quiz answers, authentication tokens and personal
+learning information are never attached to analytics events; no custom events
+are used. Learners can opt out entirely by setting the `va-disable` flag in
+browser local storage.

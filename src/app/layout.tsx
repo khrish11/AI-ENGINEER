@@ -4,6 +4,7 @@ import "../styles/globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SyncCoordinator } from "@/components/sync-coordinator";
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
+import { WebAnalytics } from "@/components/web-analytics";
 
 const display = Space_Grotesk({
   variable: "--font-display",
@@ -37,6 +38,7 @@ export default function RootLayout({
               without it; server-side session checks are unchanged. */}
           <SyncCoordinator />
           <ServiceWorkerRegistration />
+          <WebAnalytics />
           <a href="#main-content" className="skip-to-content">
             Skip to main content
           </a>
