@@ -641,3 +641,41 @@ Owner review of round-6 evidence identified harness defects: fixtures were popul
 ## Round-8 evidence lessons
 
 Two evidence-harness truths surfaced: (1) browser layout-shift measurement must be done with populated data — empty states hide the staged-render defects that dominate real CLS; (2) product-flow fixtures must respect the product's own lifecycle — study sessions flush on React unmount, so fixtures must leave pages via client-side navigation, and analytics validity rules (>= 60s sessions) define what "populated" means for analytics evidence. Mutation sampling (element heights over time) proved far more effective at isolating staged rendering than shift-attribution alone.
+
+## Production release — 2026-12-16 (PR #17, frontend redesign)
+
+Owner approved PR #17 at the verified final head `4351619956babb5a5303bf595e50b63d1e54e016` and authorized merge and production deploy. PR #17 merged into `main` as merge commit `06a7007451b42ec8ddde1f412e63a8e85d234da7` (MERGED 2026-12-16T03:02:19Z) with all five checks green on the approved head (validate 2m58s, e2e 4m28s, Devin Review, Vercel, Preview Comments) and zero unresolved review threads.
+
+### Rollback target recorded before merge
+
+Pre-merge production deployment `dpl_EHjbH5YxZZJzGCfQQoW4GrABh7YH` (commit `11de751fbfaced7130f9355b0f68f36f8f359b29`, PR #16 state, READY, `isRollbackCandidate: true`) recorded in `reports/ui-review/rollback-target.txt` as the immediate Vercel rollback target. Deep baseline remains `71462a2e8f316573f0e7674002b7923c983ca208` via reviewed git revert.
+
+### Production deployment
+
+Vercel auto-deployed `main` to Production: deployment `dpl_HJ9Gd6289tGCaWGYPEGK18a5MfTW` (READY, commit `06a7007451b42ec8ddde1f412e63a8e85d234da7`). Production URL: `https://ai-engineer-os-inky.vercel.app`. Note: `ai-engineer-os.vercel.app` is NOT a domain of this project; the canonical production alias is the `-inky` domain plus team aliases.
+
+### Post-deployment verification (read-only probes against live production)
+
+- Authentication: sign-in page renders Google + GitHub providers with no config hint; browser click-through reaches `accounts.google.com` with the live client_id — OAuth initiation functional. Unauthenticated routes redirect to `/settings?callbackUrl=…` correctly.
+- Navigation: `/`, `/curriculum`, canonical lesson route, `/settings` all resolve — zero 404s on valid routes.
+- 3D rendering: real `webgl2` context verified initializing in production via getContext capture; mobile correctly uses fallback rendering.
+- Synchronization: `POST /api/sync/v1/pull` unauthenticated → 401 — server-side session enforcement verified, no 5xx.
+- Responsive: 390px captures show zero horizontal overflow on landing, lesson and auth routes.
+- Runtime health: zero page errors and zero failed requests across all probed routes; runtime-error inspection attributes no errors to the new deployment.
+
+### Pre-release verification recap (approved head)
+
+- Full controlled regression: 63/63 files, 515/515 vitest tests passed.
+- 24/24 evidence captures route-valid, populated-asserted (real onboarding-generated roadmap, reading completion, a genuine ≥60s valid study session), theme-verified light/dark; zero axe violations of any severity; zero page errors.
+- Performance measured: worst LCP 1052ms; CLS dashboard 0.001 desktop / 0.034 mobile, roadmap 0.014 / 0.071 — all within the ≤ 0.1 target after the `useToday` staged-render fix.
+- Evidence package: `reports/ui-review-evidence.zip` (79MB, untracked).
+
+### Known limitations
+
+- Authenticated learner-data flows cannot be automated against production without real OAuth credentials (correct by design); those flows are covered against the identical build by the full e2e suite.
+- Pre-existing runtime errors (`invalid_client` Google OAuth, 2026-12-15 03:58 UTC, deployment `dpl_GVZsvsLRdVxtHxJguCR1t7aqJ58n`) predate this release; current OAuth initiation verified working.
+- Capture harness renders through SwiftShader software GL; fps figures are worst-case floor values.
+- Loading-skeleton heights are matched to the typical populated layout; atypical plans may vary ±0.02 CLS within target.
+
+No application code, production settings, dependencies, or learner data changed in this documentation PR. No destructive operation performed.
+
