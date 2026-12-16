@@ -1,0 +1,40 @@
+name: Feature request
+description: Suggest an improvement or new capability for AI Engineer OS.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or motivation
+      description: What learning or development problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior you would like to see.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Curriculum content
+        - Roadmap personalization
+        - Sync and accounts
+        - Visualizations
+        - Analytics
+        - Projects and assessments
+        - Documentation
+        - Developer experience
+    validations:
+      required: true

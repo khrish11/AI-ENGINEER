@@ -26,14 +26,14 @@ This document tracks the phased development lifecycle of AI Engineer OS. Each ph
 ### [x] Phase 0 — Planning, Architecture & Verification (COMPLETE)
 - [x] Ingest and audit the third-party curriculum source documented in `THIRD_PARTY_NOTICES.md`.
 - [x] Verified 20 phases and directory structure across all 500+ lesson directories.
-- [x] Authored comprehensive [Product Requirements Document (`docs/PRD.md`)](docs/PRD.md).
-- [x] Authored [System Architecture Blueprint (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md).
-- [x] Authored [Relational Database Specification (`docs/DATABASE_DESIGN.md`)](docs/DATABASE_DESIGN.md).
-- [x] Authored [Curriculum Ingestion Specification (`docs/CURRICULUM_SPECIFICATION.md`)](docs/CURRICULUM_SPECIFICATION.md).
-- [x] Authored [Resource Discovery & Curation Registry (`docs/RESOURCE_CURATION.md`)](docs/RESOURCE_CURATION.md).
-- [x] Authored [UI Sitemap & Accessibility Standards (`docs/UI_SITEMAP.md`)](docs/UI_SITEMAP.md).
-- [x] Authored [Risks, Assumptions & Mitigations (`docs/RISKS_AND_ASSUMPTIONS.md`)](docs/RISKS_AND_ASSUMPTIONS.md).
-- [x] Authored [Phased Development Checklist (`docs/DEVELOPMENT_CHECKLIST.md`)](docs/DEVELOPMENT_CHECKLIST.md).
+- [x] Authored comprehensive [Product Requirements Document (`docs/PRD.md`)](docs/architecture/PRD.md).
+- [x] Authored [System Architecture Blueprint (`docs/ARCHITECTURE.md`)](docs/architecture/ARCHITECTURE.md).
+- [x] Authored [Relational Database Specification (`docs/DATABASE_DESIGN.md`)](docs/architecture/DATABASE_DESIGN.md).
+- [x] Authored [Curriculum Ingestion Specification (`docs/CURRICULUM_SPECIFICATION.md`)](docs/guides/CURRICULUM_SPECIFICATION.md).
+- [x] Authored [Resource Discovery & Curation Registry (`docs/RESOURCE_CURATION.md`)](docs/guides/RESOURCE_CURATION.md).
+- [x] Authored [UI Sitemap & Accessibility Standards (`docs/UI_SITEMAP.md`)](docs/architecture/UI_SITEMAP.md).
+- [x] Authored [Risks, Assumptions & Mitigations (`docs/RISKS_AND_ASSUMPTIONS.md`)](docs/architecture/RISKS_AND_ASSUMPTIONS.md).
+- [x] Authored [Phased Development Checklist (`docs/DEVELOPMENT_CHECKLIST.md`)](docs/development/DEVELOPMENT_CHECKLIST.md).
 - [x] Established open-source governance: `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `.env.example`.
 - [x] Phase 0 Architectural Corrections Completed:
   - [x] Decoupled `canonical_lessons` from version-specific `lesson_revisions`.
@@ -110,7 +110,7 @@ This document tracks the phased development lifecycle of AI Engineer OS. Each ph
 - [x] Buffer weeks (automatic monthly, manual), backlog for missed lessons ordered by prerequisite impact, reschedule dialog that rebuilds only work from today forward and keeps historical completion.
 - [x] Explainability ("Why is this in my plan?"), `/roadmap` UI with current-week card, timeline, calendar/skills/curriculum tabs, and `/roadmap/paths` track comparison.
 - [x] **Verification Gate 5**: typecheck 0 errors; ESLint 0 errors; Vitest 160/160; Playwright 24 passed + 1 skipped (OAuth not configured); `roadmap:validate` and `roadmap:coverage` clean; production build passing.
-- See [`docs/ROADMAP_ENGINE.md`](docs/ROADMAP_ENGINE.md) for the engine reference.
+- See [`docs/ROADMAP_ENGINE.md`](docs/guides/ROADMAP_ENGINE.md) for the engine reference.
 
 ### [x] Phase 6 — Project Studio & Interactive Assessments (Enhanced Tier) (COMPLETE)
 - [x] 24 curated engineering projects covering all 20 curriculum phases (2 beginner, 11 intermediate, 6 advanced, 5 capstones) as Zod-validated JSON in `projects/catalog/`; contributors add projects with `npm run projects:validate`, coverage report via `npm run projects:coverage` (`reports/project-coverage.{json,md}`, 60 skills, 7 tracks covered).
@@ -123,7 +123,7 @@ This document tracks the phased development lifecycle of AI Engineer OS. Each ph
 - [x] `/projects` catalog with level/phase/skill/track filters and `/practice` accessible checkpoint runner (keyboard support, live feedback, attempt history).
 - [x] Sync + export/import extended for `project_evidence` and `project_self_assessment` entity types (protocol, server persistence, remote-change apply, merge keeps best category scores).
 - [x] **Verification Gate 6**: TypeScript 0 errors; ESLint 0 errors; Vitest 283/283 (68 new); Playwright 30 passed + 1 skipped (OAuth not configured); `projects:validate`, `projects:coverage`, `assessments:validate`, `roadmap:validate` clean; production build passing.
-- See [`docs/PROJECT_STUDIO.md`](docs/PROJECT_STUDIO.md) and [`docs/ASSESSMENT_ENGINE.md`](docs/ASSESSMENT_ENGINE.md).
+- See [`docs/PROJECT_STUDIO.md`](docs/guides/PROJECT_STUDIO.md) and [`docs/ASSESSMENT_ENGINE.md`](docs/guides/ASSESSMENT_ENGINE.md).
 
 ### [ ] Phase 7 — Learning Analytics & Shareable Portfolio (Enhanced Tier)
 - Real-time study analytics tracking genuine learner activity (no mock data).

@@ -44,4 +44,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Never commit, push, merge, deploy, reset Git history, delete learner data, or run destructive DB operations without explicit owner authorization.
 - Keep production, isolated candidate, and E2E databases/accounts separate.
 - For release, preserve the baseline rollback commit `71462a2e8f316573f0e7674002b7923c983ca208`; use Vercel rollback or a reviewed git revert rather than learner-data deletion.
-- Update `DEVIN_PROGRESS.md` and `LEARNING_IMPROVEMENT_REVIEW.md` after material implementation or verification changes so the next agent can resume without reconstructing history.
+- Update `docs/development/DEVIN_PROGRESS.md` and `docs/development/LEARNING_IMPROVEMENT_REVIEW.md` after material implementation or verification changes so the next agent can resume without reconstructing history.

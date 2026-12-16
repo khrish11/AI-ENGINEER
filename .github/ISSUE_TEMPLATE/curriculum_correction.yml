@@ -1,0 +1,26 @@
+name: Curriculum correction
+description: Report an error in lesson content, quiz data, or curriculum metadata.
+title: "[Curriculum]: "
+labels: ["curriculum", "bug"]
+body:
+  - type: input
+    id: lesson
+    attributes:
+      label: Lesson or phase
+      description: e.g. phase 01-math-foundations, lesson 02-vectors-matrices-operations
+      placeholder: "phase/lesson slug or title"
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: What is incorrect?
+      description: Quote or describe the incorrect content and why it is wrong. Cite authoritative sources where possible.
+    validations:
+      required: true
+  - type: textarea
+    id: correction
+    attributes:
+      label: Suggested correction
+    validations:
+      required: false
