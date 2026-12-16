@@ -26,7 +26,7 @@ It is built for engineers who want deep, durable understanding rather than tutor
 **Start learning in two ways:**
 
 - **Use the hosted app** — [ai-engineer-os-inky.vercel.app](https://ai-engineer-os-inky.vercel.app), no installation required.
-- **Run it locally** — see [Getting started](#getting-started) below; your progress lives on your device by default.
+- **Run it locally** — see [Getting started](#getting-started) below.
 
 ## Product overview
 
@@ -81,8 +81,8 @@ It is built for engineers who want deep, durable understanding rather than tutor
 
 - **Complete curriculum** — 542 lessons across 20 phases in a recommended sequence, from mathematical foundations through transformer architecture, RAG systems, agents, evaluation, and production operations.
 - **Personalized roadmaps** — an onboarding flow generates a weekly learning plan from your career track (7 tracks), available hours and target outcomes, rendered as a navigable timeline.
-- **Local-first progress** — all learner state lives in IndexedDB on your device. Nothing leaves your machine unless you sign in and explicitly synchronize.
-- **Optional cloud sync** — authenticated, conflict-aware synchronization across devices through a versioned `/api/sync/v1` protocol with per-user isolation enforced server-side.
+- **Local-first progress** — all learner state lives in IndexedDB on your device first, and synchronizes with your account so you can continue across devices.
+- **Cloud sync** — authenticated, conflict-aware synchronization across devices through a versioned `/api/sync/v1` protocol with per-user isolation enforced server-side.
 - **Interactive visualizations** — a WebGL2 3D curriculum spatial map, scientific loss-landscape rendering, and interactive lesson figures, with tested non-WebGL fallbacks.
 - **Projects and assessments** — 24 hands-on engineering projects with rubrics, including capstones, plus optional checkpoint assessments for self-evaluation.
 - **Curated resources** — 152 vetted external resources mapped to curriculum phases with a structured contribution pipeline.
@@ -172,7 +172,7 @@ npm run curriculum:import    # extract the pinned snapshot and import lessons in
 npm run dev
 ```
 
-Open http://localhost:3000. **Guest mode works without OAuth credentials** — progress, roadmap generation and analytics are stored on-device in IndexedDB; lesson content is served from your local PostgreSQL database.
+Open http://localhost:3000 and sign in with Google or GitHub — OAuth provider credentials (`AUTH_GITHUB_*` or `AUTH_GOOGLE_*`) plus `AUTH_SECRET` are required because all learning surfaces are account-gated; there is no anonymous guest mode in the current release. Once signed in, progress, roadmap data and analytics are stored on-device in IndexedDB and synchronized with your account; lesson content is served from your local PostgreSQL database.
 
 ### Environment configuration
 
@@ -181,7 +181,7 @@ Copy `.env.example` to `.env.local`. **`DATABASE_URL` is required** — the curr
 | Group | Variables | Needed for |
 |---|---|---|
 | Database | `DATABASE_URL` | **Required** — curriculum content and sync persistence |
-| Authentication | `AUTH_SECRET`, `AUTH_GITHUB_ID`/`SECRET`, `AUTH_GOOGLE_ID`/`SECRET` | Sign-in and cloud sync (optional) |
+| Authentication | `AUTH_SECRET` (**required**), plus at least one of `AUTH_GITHUB_ID`/`SECRET` or `AUTH_GOOGLE_ID`/`SECRET` | Sign-in — required to use the app |
 | Curriculum | `CURRICULUM_PINNED_SHA`, `CURRICULUM_LOCAL_PATH` | Override pinned snapshot source (optional) |
 | MCP | `MCP_ALLOWED_ORIGINS`, `MCP_RATE_LIMIT_*` | AI-assistant integration hardening (optional) |
 
@@ -231,7 +231,7 @@ Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Security and privacy
 
-- **Privacy model**: learner data is local-first; nothing is transmitted without explicit sign-in and synchronization. Details: [docs/guides/PRIVACY.md](docs/guides/PRIVACY.md).
+- **Privacy model**: learner progress is stored locally in IndexedDB and synchronized with your authenticated account; self-hosting keeps all data on infrastructure you control. Details: [docs/guides/PRIVACY.md](docs/guides/PRIVACY.md).
 - **Vulnerability reports**: see [SECURITY.md](SECURITY.md) — please do not open public issues for security vulnerabilities.
 
 ## License

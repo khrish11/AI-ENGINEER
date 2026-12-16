@@ -28,9 +28,9 @@ npm run dev
 
 Open http://localhost:3000. The importer verifies database ownership before writing and refuses to run against a database that does not belong to this application.
 
-## Authentication and sync (optional)
+## Authentication (required)
 
-Guest Mode works without OAuth credentials — progress is stored locally in IndexedDB. To exercise sign-in and cloud synchronization locally, additionally configure `AUTH_SECRET` and the GitHub/Google OAuth variables in `.env.local`; see `.env.example` for the full list.
+All learning surfaces are account-gated — there is no anonymous guest mode. Configure `AUTH_SECRET` (generate a random hex string) and at least one OAuth provider (`AUTH_GITHUB_ID`/`SECRET` or `AUTH_GOOGLE_ID`/`SECRET`) in `.env.local`; see `.env.example` for the full list. Without `AUTH_SECRET` the application fails to initialize authentication (`MissingSecret` errors). If the dev server cannot use port 3000, also set `NEXT_PUBLIC_APP_URL` and `AUTH_URL` to the actual origin. Progress is stored locally in IndexedDB and synchronized with your account.
 
 ## Validation
 
