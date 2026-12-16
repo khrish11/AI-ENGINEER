@@ -35,6 +35,9 @@ export default auth(async (req) => {
   // and the service worker script (must be served directly; a redirect breaks
   // ServiceWorker registration with a SecurityError).
   const isPublicRoute =
+    // The public CourseEntrance landing page — exact match only, so no
+    // private learning surface is exposed by prefix.
+    pathname === "/" ||
     pathname === "/sw.js" ||
     pathname.startsWith("/settings") ||
     pathname.startsWith("/api/auth") ||
@@ -43,7 +46,11 @@ export default auth(async (req) => {
     pathname.startsWith("/api/mcp") ||
     pathname.startsWith("/api/v1") ||
     pathname.startsWith("/portfolio") ||
-    pathname.startsWith("/api/portfolio/public");
+    pathname.startsWith("/api/portfolio/public") ||
+    // Vercel Web Analytics script and event endpoints: anonymous measurement
+    // traffic must reach the platform unchanged. Narrowly scoped — no
+    // application route or API surface is exposed by this exclusion.
+    pathname.startsWith("/_vercel/insights");
 
 
 

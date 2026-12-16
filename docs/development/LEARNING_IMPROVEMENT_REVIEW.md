@@ -679,3 +679,10 @@ Vercel auto-deployed `main` to Production: deployment `dpl_HJ9Gd6289tGCaWGYPEGK1
 
 No application code, production settings, dependencies, or learner data changed in this documentation PR. No destructive operation performed.
 
+
+## Analytics privacy — verification lessons (PR #22 round 2)
+
+- **Review-driven wire-format analysis beats assumption.** The first round assumed `beforeSend` redaction covered everything because the url field is the obvious channel. Decoding the production script's queue-drain logic revealed the route label is stored module-side (`g = e.route`) and transmitted as `dp` regardless of beforeSend — control the SDK inputs, not just the event filter.
+- **HTTP-level channels are separate from payload-level channels.** Same-origin requests carry full URLs in Referer under `strict-origin-when-cross-origin` — the analytics POST itself leaked what the body redaction stripped. Header policy is part of the privacy surface.
+- **Fail-closed must cover the write path too, not just reads.** An opt-out that fails to persist but displays as durable is worse than no toggle. Enforcement order: memory first (immediate), storage second (verified by re-read), honest degraded UI state.
+- **Proxy auth boundaries must account for infrastructure paths.** Platform-injected endpoints (`/_vercel/insights/*`) are not app routes but still traverse the auth proxy; measurement infrastructure needs explicit narrow exclusions or it silently breaks for signed-out traffic.

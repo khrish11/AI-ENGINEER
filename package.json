@@ -38,6 +38,7 @@
   },
   "dependencies": {
     "@auth/core": "^0.41.3",
+    "@vercel/analytics": "2.0.1",
     "clsx": "^2.1.1",
     "dexie": "^4.4.6",
     "dotenv": "^18.0.8",
