@@ -79,19 +79,19 @@ It is built for engineers who want deep, durable understanding rather than tutor
 
 ## Key features
 
-- **Complete curriculum** — 542 lessons across 20 phases, from mathematical foundations through transformer architecture, RAG systems, agents, evaluation, and production operations.
+- **Complete curriculum** — 542 lessons across 20 phases in a recommended sequence, from mathematical foundations through transformer architecture, RAG systems, agents, evaluation, and production operations.
 - **Personalized roadmaps** — an onboarding flow generates a weekly learning plan from your career track (7 tracks), available hours and target outcomes, rendered as a navigable timeline.
 - **Local-first progress** — all learner state lives in IndexedDB on your device. Nothing leaves your machine unless you sign in and explicitly synchronize.
 - **Optional cloud sync** — authenticated, conflict-aware synchronization across devices through a versioned `/api/sync/v1` protocol with per-user isolation enforced server-side.
 - **Interactive visualizations** — a WebGL2 3D curriculum spatial map, scientific loss-landscape rendering, and interactive lesson figures, with tested non-WebGL fallbacks.
-- **Projects and assessments** — 24 portfolio-grade capstone projects with rubrics, plus checkpoint assessments that gate progression.
+- **Projects and assessments** — 24 hands-on engineering projects with rubrics, including capstones, plus optional checkpoint assessments for self-evaluation.
 - **Curated resources** — 152 vetted external resources mapped to curriculum phases with a structured contribution pipeline.
 - **Learning analytics** — study-session validity measurement (sessions count only with genuine engagement), completion analytics and streaks.
 - **MCP integration** — a Model Context Protocol server exposing curriculum structure and learner progress to AI assistants — see [docs/api/MCP_GUIDE.md](docs/api/MCP_GUIDE.md).
 
 ## Curriculum overview
 
-The curriculum progresses through 20 phases in strict dependency order:
+The curriculum is organized into 20 phases in a recommended learning sequence — you are free to study them in any order:
 
 | Stages | Coverage |
 |---|---|
@@ -114,24 +114,29 @@ flowchart TB
     end
 
     subgraph Server["Next.js server"]
+        LESSONS["Curriculum service<br/>lesson delivery"]
         API["/api/sync/v1<br/>versioned sync protocol"]
         MCP["/api/mcp<br/>Model Context Protocol"]
         AUTH["NextAuth v5<br/>Google + GitHub OAuth"]
     end
 
-    subgraph Storage["Cloud persistence"]
-        PG[("PostgreSQL<br/>Drizzle ORM")]
+    subgraph Storage["PostgreSQL — Drizzle ORM"]
+        PG[("Canonical curriculum<br/>phases · lessons · quizzes")]
+        SYNCDB[("Learner sync replicas")]
     end
 
-    subgraph Content["Static curriculum content"]
-        SNAP["Pinned curriculum snapshot<br/>542 lessons · 20 phases"]
-        RES["Curated resources · projects<br/>roadmaps · assessments"]
+    subgraph Ingestion["Curriculum ingestion — npm run curriculum:import"]
+        SNAP["Pinned curriculum snapshot<br/>curriculum/pinned-snapshot.tar.xz"]
+        IMPORT["Importer<br/>hash-verified, ownership-checked"]
+        SNAP --> IMPORT
     end
 
+    IMPORT --> PG
+    LESSONS --> PG
+    UI --> LESSONS
     Client -->|"authenticated sync<br/>(opt-in, conflict-aware)"| API
-    API --> PG
+    API --> SYNCDB
     MCP --> AUTH
-    UI --> Content
 ```
 
 **Design principles** — full detail in [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md):
@@ -155,28 +160,30 @@ flowchart TB
 
 ## Getting started
 
-**Prerequisites:** Node.js 24.x, npm. PostgreSQL is required only for cloud-sync development.
+**Prerequisites:** Node.js 24.x, npm, and a **local PostgreSQL instance** — required because lesson content is served from the database.
 
 ```bash
 git clone https://github.com/khrish11/AI-ENGINEER.git
 cd AI-ENGINEER
 npm ci
-cp .env.example .env.local   # fill in the values you need — see below
+cp .env.example .env.local   # set DATABASE_URL — see below
+npm run db:migrate           # create the schema
+npm run curriculum:import    # extract the pinned snapshot and import lessons into PostgreSQL
 npm run dev
 ```
 
-Open http://localhost:3000. **Guest mode works without any credentials** — the full curriculum, roadmap generation, progress tracking and analytics run entirely on-device.
+Open http://localhost:3000. **Guest mode works without OAuth credentials** — progress, roadmap generation and analytics are stored on-device in IndexedDB; lesson content is served from your local PostgreSQL database.
 
 ### Environment configuration
 
-Copy `.env.example` to `.env.local`. Every variable is optional for local learning; the groups below unlock additional capabilities. Never commit real secrets — the example file contains placeholders only.
+Copy `.env.example` to `.env.local`. **`DATABASE_URL` is required** — the curriculum is served from PostgreSQL. The remaining groups are optional and unlock additional capabilities. Never commit real secrets — the example file contains placeholders only.
 
 | Group | Variables | Needed for |
 |---|---|---|
-| Authentication | `AUTH_SECRET`, `AUTH_GITHUB_ID`/`SECRET`, `AUTH_GOOGLE_ID`/`SECRET` | Sign-in and cloud sync |
-| Database | `DATABASE_URL` | Sync persistence (server-side) |
-| Curriculum | `CURRICULUM_PINNED_SHA`, `CURRICULUM_LOCAL_PATH` | Curriculum content loading |
-| MCP | `MCP_ALLOWED_ORIGINS`, `MCP_RATE_LIMIT_*` | AI-assistant integration hardening |
+| Database | `DATABASE_URL` | **Required** — curriculum content and sync persistence |
+| Authentication | `AUTH_SECRET`, `AUTH_GITHUB_ID`/`SECRET`, `AUTH_GOOGLE_ID`/`SECRET` | Sign-in and cloud sync (optional) |
+| Curriculum | `CURRICULUM_PINNED_SHA`, `CURRICULUM_LOCAL_PATH` | Override pinned snapshot source (optional) |
+| MCP | `MCP_ALLOWED_ORIGINS`, `MCP_RATE_LIMIT_*` | AI-assistant integration hardening (optional) |
 
 Detailed setup including test-database provisioning: [docs/guides/LOCAL_DEVELOPMENT.md](docs/guides/LOCAL_DEVELOPMENT.md).
 

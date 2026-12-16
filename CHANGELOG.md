@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.3.0 — 2026-12-16
+All notable changes to this project are documented here. This project is
+continuously deployed rather than published as versioned packages; the
+`package.json` version remains `0.1.0` during pre-1.0 development. Entries
+below are dated production release milestones, not npm version bumps.
+
+## Release milestone — 2026-12-16
 
 Frontend redesign release (PR #17, production deployment `dpl_HJ9Gd6289tGCaWGYPEGK18a5MfTW`).
 
@@ -14,7 +19,7 @@ Frontend redesign release (PR #17, production deployment `dpl_HJ9Gd6289tGCaWGYPE
   analytics panels.
 - Documentation: release record in `docs/development/DEVIN_PROGRESS.md` with rollback reference.
 
-## 0.2.0 — pre-redesign production baseline
+## Release milestone — pre-redesign production baseline
 
 Production baseline `71462a2e` (rollback reference).
 
