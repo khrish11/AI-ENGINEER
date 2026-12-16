@@ -20,6 +20,13 @@ import type { BeforeSendEvent } from "@vercel/analytics/next";
 export const ANALYTICS_OPT_OUT_KEY = "va-disable";
 
 /**
+ * Window event dispatched by the Settings → Privacy toggle after a verified
+ * opt-in, so the analytics wrapper can mount the tracker without requiring
+ * a full page reload.
+ */
+export const ANALYTICS_OPT_IN_EVENT = "ai-engineer:analytics-opted-in";
+
+/**
  * Route prefixes that are private by nature and never produce analytics
  * events. `/settings` includes account, API-key and data-management surfaces;
  * `/onboarding` captures personal goals and availability intent.

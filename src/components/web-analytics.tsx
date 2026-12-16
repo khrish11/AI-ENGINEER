@@ -4,6 +4,7 @@ import * as React from "react";
 import { usePathname } from "next/navigation";
 import { Analytics, type BeforeSendEvent } from "@vercel/analytics/react";
 import {
+  ANALYTICS_OPT_IN_EVENT,
   normalizeAnalyticsPathname,
   readAnalyticsOptOut,
   redactAnalyticsEvent,
@@ -46,10 +47,21 @@ export function WebAnalytics() {
   const [enabled, setEnabled] = React.useState(false);
 
   React.useEffect(() => {
-    const optedOut = readAnalyticsOptOut(
-      typeof localStorage === "undefined" ? undefined : localStorage
-    );
-    setEnabled(!optedOut);
+    const check = () => {
+      try {
+        // Accessing window.localStorage itself can throw when the browser
+        // blocks storage — fail closed and leave analytics disabled.
+        const storage = window.localStorage;
+        setEnabled(!readAnalyticsOptOut(storage));
+      } catch {
+        setEnabled(false);
+      }
+    };
+    check();
+    // Settings → Privacy dispatches this after a verified opt-in so the
+    // tracker can mount without requiring a full page reload.
+    window.addEventListener(ANALYTICS_OPT_IN_EVENT, check);
+    return () => window.removeEventListener(ANALYTICS_OPT_IN_EVENT, check);
   }, []);
 
   if (!enabled) {

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import {
+  ANALYTICS_OPT_IN_EVENT,
   ANALYTICS_OPT_OUT_KEY,
   setAnalyticsOptOutMemoryOverride,
 } from "@/lib/analytics/web-analytics-privacy";
@@ -44,6 +45,12 @@ export function AnalyticsOptOut() {
         window.localStorage.removeItem(ANALYTICS_OPT_OUT_KEY);
         const confirmed = window.localStorage.getItem(ANALYTICS_OPT_OUT_KEY) === null;
         setState(confirmed ? "opted-in" : "opted-out-session-only");
+        if (confirmed) {
+          // Tell the analytics wrapper it can mount the tracker now —
+          // without this, opted-in learners would record nothing until a
+          // full page reload.
+          window.dispatchEvent(new Event(ANALYTICS_OPT_IN_EVENT));
+        }
         if (!confirmed) {
           // The removal did not persist: keep protecting in memory and say so.
           setAnalyticsOptOutMemoryOverride(true);
