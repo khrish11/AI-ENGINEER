@@ -686,3 +686,15 @@ No application code, production settings, dependencies, or learner data changed 
 - **HTTP-level channels are separate from payload-level channels.** Same-origin requests carry full URLs in Referer under `strict-origin-when-cross-origin` — the analytics POST itself leaked what the body redaction stripped. Header policy is part of the privacy surface.
 - **Fail-closed must cover the write path too, not just reads.** An opt-out that fails to persist but displays as durable is worse than no toggle. Enforcement order: memory first (immediate), storage second (verified by re-read), honest degraded UI state.
 - **Proxy auth boundaries must account for infrastructure paths.** Platform-injected endpoints (`/_vercel/insights/*`) are not app routes but still traverse the auth proxy; measurement infrastructure needs explicit narrow exclusions or it silently breaks for signed-out traffic.
+
+
+## 2026-07 — Analytics beacon investigation: root cause was Vercel anti-bot gating, not a defect
+
+Reported symptom: production tracker loads but `window.vaq` never drains, zero beacons. Root-caused with runtime evidence:
+
+1. **The production tracker script deliberately refuses to initialize in automation-detected browsers** — `if (r()) return;` where `r()` checks `navigator.webdriver` or a `Headless` user agent. Every earlier "failure" observation was a Playwright artifact. This is intentional Vercel bot filtering, not an integration bug.
+2. `window.vaq` is never cleared after draining (`forEach` without reset) — queue length is NOT a health signal; `window.vai` is.
+3. Verified correct behavior end-to-end with `scripts/verify-analytics-beacons.cjs` (evasion browser + real production script injection): anonymous landing exactly one clean beacon, SPA navigation counted once per navigation with no duplicates, `/settings`+`/onboarding` zero beacons, encoded portfolio usernames normalized in both `o` and `dp` channels, opted-out browsers never even request the script.
+4. Server-side confirmation via `aggregate_pageviews`: `/` counted, `/portfolio/~username` ingested — proof redaction reaches Vercel.
+
+**Operational rule: never verify analytics with a stock automation browser — it will always show zero beacons by design.** Use the harness.
