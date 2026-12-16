@@ -119,5 +119,5 @@ registry and privacy policies are checked by `npm run mcp:validate`.
    Do not add private learner data, credentials, arbitrary SQL, shell execution,
    or server-side execution of learner repositories. Resource records remain
    `pending_review` until a maintainer verifies attribution, license, URL, and
-   lesson relevance. See the [Contributor Guide](docs/CONTRIBUTOR_GUIDE.md) and
-   [MCP Adapter](docs/MCP_ADAPTER.md) documentation.
+   lesson relevance. See the [Contributor Guide](docs/guides/CONTRIBUTOR_GUIDE.md) and
+   [MCP Adapter](docs/api/MCP_ADAPTER.md) documentation.

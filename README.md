@@ -1,274 +1,238 @@
 <div align="center">
+  <img src="assets/branding/logo.svg" alt="AI Engineer OS" width="96" />
 
-<p align="center"><img src="docs/assets/logo.svg" alt="AI Engineer OS" width="480"></p>
+  # AI Engineer OS
 
-**A structured, open-source learning platform for building practical AI engineering skills** — curriculum, projects, synced progress, and a public API built for humans and AI agents alike.
+  **A local-first learning operating system for mastering AI engineering — from raw math to production systems.**
 
-<p align="center">
-  <a href="https://ai-engineer-os-inky.vercel.app"><img alt="Live App" src="https://img.shields.io/badge/Live%20App-ai--engineer--os-inky.vercel.app-3FB950?style=flat-square"></a>&nbsp;
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue?style=flat-square"></a>&nbsp;
-  <a href="https://github.com/khrish11/AI-ENGINEER/actions/workflows/pr-validation.yml"><img alt="CI" src="https://github.com/khrish11/AI-ENGINEER/actions/workflows/pr-validation.yml/badge.svg?style=flat-square"></a>&nbsp;
-  <a href="https://github.com/khrish11/AI-ENGINEER/pulls"><img alt="PRs" src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square"></a>
-</p>
+  [Live application](https://ai-engineer-os-inky.vercel.app) · [Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-<p align="center">
-  <a href="#-key-features">Features</a> ·
-  <a href="#-product-tour">Tour</a> ·
-  <a href="#-architecture">Architecture</a> ·
-  <a href="#-get-started">Get Started</a> ·
-  <a href="#-rest-api--api-keys">API</a> ·
-  <a href="#-mcp-integration">MCP</a> ·
-  <a href="#-documentation">Docs</a>
-</p>
-
+  [![CI](https://github.com/khrish11/AI-ENGINEER/actions/workflows/pull-request.yml/badge.svg)](https://github.com/khrish11/AI-ENGINEER/actions/workflows/pull-request.yml)
+  [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+  [![Next.js](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org)
+  [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)](https://www.typescriptlang.org)
 </div>
 
 ---
 
-AI Engineer OS is an independent production-grade learning workspace for AI engineering: **20 phases, 542 lessons**, project studios with rubric-based assessment, local-first progress with cloud sync, and a documented REST + MCP surface so chatbots and coding agents can consume the same curriculum programmatically.
+## What is AI Engineer OS?
 
-<div align="center">
-<img src="docs/assets/home.png" alt="AI Engineer OS home page" width="900">
-</div>
+AI Engineer OS is an open-source learning platform that takes you from linear algebra and probability all the way to deploying production-grade LLM systems — through **542 lessons across 20 phases**, each implemented from first principles before touching a framework.
 
-## ✦ Key Features
+It is built for engineers who want deep, durable understanding rather than tutorial-level familiarity. Every concept is built by hand first — the tokenizer, backpropagation, the attention mechanism, the agent loop — and then re-run through production libraries so the abstractions stop being black boxes.
 
-<details open>
-<summary><b>📚 Structured curriculum & lessons</b></summary>
+**Who it is for:** software engineers transitioning into AI/ML roles, self-taught practitioners filling mathematical gaps, and experienced engineers who want a structured, measurable path through the modern AI engineering landscape.
 
-- 20 progressive phases from linear algebra and Python tooling to LLMs, agents, RAG, and autonomous swarms
-- 542 canonical lessons, each with reading content, quizzes backed by stored correct answers, and downloadable code files/notebooks
-- Phase and lesson detail views with resource curation (YouTube, GitHub, official docs)
-- Search across lessons by keyword and phase
-</details>
+**Start learning in two ways:**
 
-<details>
-<summary><b>🛠 Project studio & assessment</b></summary>
+- **Use the hosted app** — [ai-engineer-os-inky.vercel.app](https://ai-engineer-os-inky.vercel.app), no installation required.
+- **Run it locally** — see [Getting started](#getting-started) below; your progress lives on your device by default.
 
-- Milestone-based project builds with rubrics, evidence tracking, and self-assessment
-- Portfolio profiles with shareable public pages and privacy controls
-- Review history and spaced-repetition surfacing of weak areas
-</details>
+## Product overview
 
-<details>
-<summary><b>🔄 Progress, sync & accounts</b></summary>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/dashboard-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/dashboard-light.png" />
+  <img alt="Personalized learning dashboard — generated weekly plan with learning objective and progress" src="assets/screenshots/dashboard-dark.png" width="100%" />
+</picture>
 
-- Guest mode with local-first storage (IndexedDB via Dexie) — learn before signing up
-- Google & GitHub OAuth via Auth.js; cloud sync to PostgreSQL with deterministic conflict resolution
-- Cross-device restore: sign in on a second device and pick up exactly where you left off
-- Account isolation guaranteed — one account never sees another's progress
-</details>
+*The dashboard adapts to your theme: a generated weekly plan, learning objective, and measurable progress — populated from a real onboarding flow, not mock data.*
 
-<details>
-<summary><b>🔑 Developer API & API keys</b></summary>
+<table>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/roadmap-dark.png" />
+        <img alt="Personalized roadmap" src="assets/screenshots/roadmap-dark.png" width="100%" />
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/lesson-dark.png" />
+        <img alt="Lesson reading experience" src="assets/screenshots/lesson-dark.png" width="100%" />
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Personalized roadmap</b> — weekly plan generated from your track, availability and goals</sub></td>
+    <td align="center"><sub><b>Lesson experience</b> — deep technical content with interactive figures and progress tracking</sub></td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/map3d-dark.png" />
+        <img alt="3D curriculum spatial map" src="assets/screenshots/map3d-dark.png" width="100%" />
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/analytics-dark.png" />
+        <img alt="Learning analytics" src="assets/screenshots/analytics-dark.png" width="100%" />
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>3D curriculum map</b> — a navigable spatial visualization of all 20 phases (WebGL2, with graceful fallbacks)</sub></td>
+    <td align="center"><sub><b>Analytics</b> — valid study sessions, completion tracking and streak measurement</sub></td>
+  </tr>
+</table>
 
-- Public REST API (`/api/v1/*`) for phases, lessons, quiz, resources, projects, analytics, and SSE lesson streaming
-- Self-serve API keys in **Settings → Developer**: named keys, scopes, expiration, one-time secret display, revocation
-- `Authorization: Bearer` and `x-api-key` both supported; per-key rate limits (1000 req/hr) vs anonymous IP limits (60 req/min)
-- Invalid, expired, or revoked keys return `401`; only explicitly public routes allow anonymous access
-</details>
+## Key features
 
-<details>
-<summary><b>🪝 Webhooks</b></summary>
+- **Complete curriculum** — 542 lessons across 20 phases, from mathematical foundations through transformer architecture, RAG systems, agents, evaluation, and production operations.
+- **Personalized roadmaps** — an onboarding flow generates a weekly learning plan from your career track (7 tracks), available hours and target outcomes, rendered as a navigable timeline.
+- **Local-first progress** — all learner state lives in IndexedDB on your device. Nothing leaves your machine unless you sign in and explicitly synchronize.
+- **Optional cloud sync** — authenticated, conflict-aware synchronization across devices through a versioned `/api/sync/v1` protocol with per-user isolation enforced server-side.
+- **Interactive visualizations** — a WebGL2 3D curriculum spatial map, scientific loss-landscape rendering, and interactive lesson figures, with tested non-WebGL fallbacks.
+- **Projects and assessments** — 24 portfolio-grade capstone projects with rubrics, plus checkpoint assessments that gate progression.
+- **Curated resources** — 152 vetted external resources mapped to curriculum phases with a structured contribution pipeline.
+- **Learning analytics** — study-session validity measurement (sessions count only with genuine engagement), completion analytics and streaks.
+- **MCP integration** — a Model Context Protocol server exposing curriculum structure and learner progress to AI assistants — see [docs/api/MCP_GUIDE.md](docs/api/MCP_GUIDE.md).
 
-- Register endpoints for curriculum/progress events; HMAC-SHA256 signed payloads
-- SSRF protections: URL validation at registration, private-IP blocking, DNS-rebinding checks
-- Owner-scoped management — users can only touch their own webhooks
-</details>
+## Curriculum overview
 
-<details>
-<summary><b>🤖 MCP server for AI agents</b></summary>
+The curriculum progresses through 20 phases in strict dependency order:
 
-- JSON-RPC 2.0 endpoint at `/api/mcp` (`tools/list`, `tools/call`)
-- Tools for curriculum lookup, lesson content, quizzes, projects, analytics, and learning recommendations
-- Manifest-driven registry kept in sync by CI validation
-</details>
+| Stages | Coverage |
+|---|---|
+| Foundations | Mathematics, Python, data engineering, classical machine learning |
+| Deep learning | Neural networks from scratch, training dynamics, CNNs, sequence models |
+| Transformers & LLMs | Tokenization, attention, transformer architecture, pretraining, fine-tuning, alignment |
+| Applied systems | RAG, vector search, agents, tool use, evaluation, prompt engineering |
+| Production | Deployment, observability, cost optimization, security, MCP tooling and operations |
 
-## 🖥 Product Tour
+Each lesson ships original implementations in Python, TypeScript, Rust or Julia — built from raw math before the framework equivalent. Full specification in [docs/guides/CURRICULUM_SPECIFICATION.md](docs/guides/CURRICULUM_SPECIFICATION.md).
 
-<div align="center">
-<img src="docs/assets/shot-dashboard.png" alt="Dashboard" width="900">
-</div>
-
-*Dashboard — roadmap progress, overdue tasks, projected finish, and activity-based streak tracking.*
-
-<div align="center">
-<img src="docs/assets/shot-curriculum.png" alt="Curriculum Explorer" width="900">
-</div>
-
-*Curriculum Explorer — 20 phases, 542 lessons, progress indicators, and phase-level navigation.*
-
-<div align="center">
-<img src="docs/assets/shot-projects.png" alt="Project Studio" width="900">
-</div>
-
-*Project Studio — milestone-based builds with rubrics, evidence tracking, and difficulty-level filtering.*
-
-<div align="center">
-<img src="docs/assets/shot-roadmap.png" alt="Roadmap" width="900">
-</div>
-
-*Roadmap — personalized phase ordering, capacity planning, deadline tracking, and backlog management.*
-
-<div align="center">
-<img src="docs/assets/shot-analytics.png" alt="Analytics" width="900">
-</div>
-
-*Analytics — time-on-task, completion rates, per-phase mastery, streaks, and skill bands derived from real activity.*
-
-<div align="center">
-<img src="docs/assets/shot-lesson.png" alt="Lesson view" width="900">
-</div>
-
-*Lesson view — reading pane, embedded code, quiz block, notes, bookmarks, and study timer.*
-
-## 🏗 Architecture
+## Architecture
 
 ```mermaid
-graph TB
-    subgraph Client["Next.js 16 · React 19 · TypeScript 5.7"]
-        A[App Router]
-        B[Auth.js - Google/GitHub OAuth]
-        C[Dexie/IndexedDB - Local Progress]
+flowchart TB
+    subgraph Client["Browser — local-first client"]
+        UI["Next.js 16 App Router UI<br/>React 19 server + client components"]
+        IDB[("IndexedDB — Dexie<br/>progress, queue, sessions")]
+        UI <--> IDB
     end
 
-    subgraph API["REST + MCP APIs"]
-        D["/api/v1/* - Public API"]
-        E["/api/sync/v1 - Cloud Sync"]
-        F["/api/mcp - MCP Server"]
-        G["/api/webhooks - Event Hooks"]
-        H["/api/user/api-keys - Key Mgmt"]
+    subgraph Server["Next.js server"]
+        API["/api/sync/v1<br/>versioned sync protocol"]
+        MCP["/api/mcp<br/>Model Context Protocol"]
+        AUTH["NextAuth v5<br/>Google + GitHub OAuth"]
     end
 
-    subgraph DB["PostgreSQL 17 · Drizzle ORM"]
-        I[users]
-        J[progress tables]
-        K[api_keys]
-        L[webhooks]
-        M[rate_limits]
+    subgraph Storage["Cloud persistence"]
+        PG[("PostgreSQL<br/>Drizzle ORM")]
     end
 
-    A --> B
-    A --> C
-    A --> D
-    A --> E
-    B --> I
-    C --> J
-    E --> J
-    F --> J
-    G --> J
-    H --> K
-    D --> J
-    D --> M
-    E --> K
-    G --> L
+    subgraph Content["Static curriculum content"]
+        SNAP["Pinned curriculum snapshot<br/>542 lessons · 20 phases"]
+        RES["Curated resources · projects<br/>roadmaps · assessments"]
+    end
+
+    Client -->|"authenticated sync<br/>(opt-in, conflict-aware)"| API
+    API --> PG
+    MCP --> AUTH
+    UI --> Content
 ```
 
-- **Local-first**: all learning state lives in IndexedDB; mutations queue and flush to `/api/sync/v1`
-- **API auth**: SHA-256-hashed keys (secrets never stored), atomic PostgreSQL rate-limit upserts
-- **Migrations**: Drizzle-tracked SQL in `src/db/migrations/`, applied manually via `npm run db:migrate` — deploys never migrate
+**Design principles** — full detail in [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md):
 
-## 🚀 Get Started
+- **Local-first**: learner progress is source-of-truth in IndexedDB; the cloud is a replica, never the primary store.
+- **Atomic mutations**: entity writes and their sync-queue entries commit in a single Dexie transaction.
+- **Server-side trust boundaries**: sync endpoints never trust client-supplied user identity; sessions are verified server-side.
+- **Graceful degradation**: WebGL2 visualizations fall back to tested 2D/mobile variants; the core learning loop needs no GPU.
+
+## Technology stack
+
+| Layer | Technology |
+|---|---|
+| Framework | Next.js 16 (App Router, standalone output) · React 19 · TypeScript strict |
+| 3D / visualization | Three.js 0.187 · custom WebGL2 shaders |
+| Local storage | Dexie 4 (IndexedDB) · zustand |
+| Auth | NextAuth v5 — Google + GitHub OAuth |
+| Cloud persistence | PostgreSQL · Drizzle ORM |
+| Testing | Vitest (515 tests) · Playwright browser suite · axe accessibility audits |
+| Deployment | Vercel (production) · Docker standalone build supported |
+
+## Getting started
+
+**Prerequisites:** Node.js 24.x, npm. PostgreSQL is required only for cloud-sync development.
 
 ```bash
 git clone https://github.com/khrish11/AI-ENGINEER.git
 cd AI-ENGINEER
-npm install
-cp .env.example .env.local
-npm run db:migrate   # apply schema to your DATABASE_URL
-npm run dev          # http://localhost:3000
+npm ci
+cp .env.example .env.local   # fill in the values you need — see below
+npm run dev
 ```
 
-### Environment
+Open http://localhost:3000. **Guest mode works without any credentials** — the full curriculum, roadmap generation, progress tracking and analytics run entirely on-device.
 
-| Variable | Purpose |
-|---|---|
-| `DATABASE_URL` | PostgreSQL connection string (required) |
-| `AUTH_SECRET` | Auth.js session secret |
-| `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | Google OAuth |
-| `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET` | GitHub OAuth (optional) |
-| `NEXT_PUBLIC_APP_URL` | Canonical app URL |
+### Environment configuration
 
-## 🔑 REST API & API Keys
+Copy `.env.example` to `.env.local`. Every variable is optional for local learning; the groups below unlock additional capabilities. Never commit real secrets — the example file contains placeholders only.
 
-1. Sign in (Google/GitHub) → **Settings → Developer / API Keys**
-2. Create a key — the secret is shown **once**
-3. Call the API:
+| Group | Variables | Needed for |
+|---|---|---|
+| Authentication | `AUTH_SECRET`, `AUTH_GITHUB_ID`/`SECRET`, `AUTH_GOOGLE_ID`/`SECRET` | Sign-in and cloud sync |
+| Database | `DATABASE_URL` | Sync persistence (server-side) |
+| Curriculum | `CURRICULUM_PINNED_SHA`, `CURRICULUM_LOCAL_PATH` | Curriculum content loading |
+| MCP | `MCP_ALLOWED_ORIGINS`, `MCP_RATE_LIMIT_*` | AI-assistant integration hardening |
+
+Detailed setup including test-database provisioning: [docs/guides/LOCAL_DEVELOPMENT.md](docs/guides/LOCAL_DEVELOPMENT.md).
+
+## Repository structure
+
+```text
+├── src/                  # Application source (app router, components, lib, db, mcp)
+│   ├── app/              # Next.js routes — curriculum, roadmap, dashboard, projects, settings
+│   ├── components/       # UI components including WebGL visualizations
+│   └── lib/              # Progress engine, sync protocol, analytics, curriculum loading
+├── curriculum/           # Pinned curriculum snapshot + provenance notice
+├── roadmaps/             # Career tracks, lesson metadata, personalization engine data
+├── resources/            # 152 curated resources with validation schema
+├── projects/             # 24 portfolio project specifications and rubrics
+├── assessments/          # Checkpoint assessment definitions
+├── docs/                 # Architecture, guides, API, releases, audits — see docs/README.md
+├── assets/               # Branding and product screenshots used in documentation
+├── e2e/                  # Playwright browser end-to-end suites
+├── scripts/              # Content validators, curriculum tooling, dev servers
+└── .github/              # CI workflows, issue templates, PR template, CODEOWNERS
+```
+
+## Testing and quality
 
 ```bash
-curl -H "Authorization: Bearer aios_YOUR_KEY" \
-  https://ai-engineer-os-inky.vercel.app/api/v1/phases
-
-# or
-curl -H "x-api-key: aios_YOUR_KEY" \
-  https://ai-engineer-os-inky.vercel.app/api/v1/phases
+npm run typecheck     # strict TypeScript
+npm run lint          # ESLint
+npm test              # Vitest unit/integration — 515 tests
+npm run build         # production build
+npm run test:e2e      # full Playwright browser suite (requires a build)
 ```
 
-| Endpoint | Description |
-|---|---|
-| `GET /api/v1/phases` `/{slug}` | Phase catalog & detail |
-| `GET /api/v1/lessons` `/{phase}/{lesson}` | Lesson search & full content |
-| `GET /api/v1/quiz/{phase}/{lesson}` | Stored quiz questions |
-| `GET /api/v1/resources` `/api/v1/projects` | Curation & project catalog |
-| `GET /api/v1/analytics` | Curriculum statistics |
-| `GET /api/v1/stream/{phase}/{lesson}` | SSE lesson stream |
+Content integrity validators: `npm run resources:validate`, `roadmap:validate`, `projects:validate`, `assessments:validate`, `mcp:validate` — all enforced in CI. Full testing philosophy and evidence standards: [docs/guides/TESTING.md](docs/guides/TESTING.md).
 
-Full reference: [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md)
+## API and MCP integration
 
-## 🤖 MCP Integration
+- **Sync API** — versioned `/api/sync/v1` protocol with mutation identity, revision tracking and retry bounds: [docs/api/API_DOCUMENTATION.md](docs/api/API_DOCUMENTATION.md)
+- **MCP server** — expose curriculum and progress to MCP-compatible AI assistants: [docs/api/MCP_GUIDE.md](docs/api/MCP_GUIDE.md) · client setup in [docs/api/MCP_CLIENT_CONFIG.md](docs/api/MCP_CLIENT_CONFIG.md)
 
-```bash
-curl -X POST https://ai-engineer-os-inky.vercel.app/api/mcp \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
-```
+## Contributing
 
-Tools cover curriculum search, lesson content, quizzes, projects, analytics, and recommendations. Registry/manifest drift is enforced by `npm run mcp:validate` in CI. See [docs/MCP_GUIDE.md](docs/MCP_GUIDE.md).
+Contributions are welcome — curriculum corrections, resource suggestions, documentation improvements and core platform work. Start with [CONTRIBUTING.md](CONTRIBUTING.md), which covers the development workflow, content schemas, validation requirements and review process. New contributors may want the architecture tour in [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md) first.
 
-## 🧪 Development
+Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-```bash
-npm run dev          # dev server
-npm run build        # production build
-npm run typecheck    # tsc --noEmit
-npm run lint         # ESLint
-npm run test         # Vitest (unit + PostgreSQL integration)
-npm run test:e2e     # Playwright
-npm run validate     # full local gate
-npm run db:migrate   # apply migrations
-```
+## Security and privacy
 
-Integration tests run against a disposable `ai_engineer_os_test` database (see `.env.example`).
-
-## 📁 Project Structure
-
-```
-src/
-  app/          pages + API routes
-  components/   UI (settings, curriculum, roadmap, studio…)
-  db/           Drizzle schema, client, migrations
-  lib/          auth, curriculum, sync, webhooks, MCP
-  test/         Vitest suites
-docs/           architecture, API, ops docs
-config/         drizzle & playwright config
-```
-
-## 📜 Releases
-
-<details>
-<summary><b>Recent merged work</b></summary>
-
-- **API security & auth platform** — PostgreSQL-backed API keys, webhooks, atomic rate limiting, Bearer + `x-api-key` support, SSRF/DNS-rebinding protections
-- **Settings → API Keys** — self-serve key management UI with one-time secrets and curl examples
-- **Sync correctness** — cloud-pull timestamps, conflict handling, account isolation
-- **Migration runner hardening** — journal/SQL verification, advisory locks, schema checks
-- **Analytics crash fix** — RoadmapStore parsing validation, graceful degradation for malformed roadmap state
-</details>
-
-## 📚 Documentation
-
-[API](docs/API_DOCUMENTATION.md) · [Architecture](docs/ARCHITECTURE.md) · [Database](docs/DATABASE_DESIGN.md) · [Sync](docs/PROGRESS_SYNC.md) · [MCP](docs/MCP_GUIDE.md) · [Deployment](docs/DEPLOYMENT.md) · [Testing](docs/TESTING.md) · [Contributing](docs/CONTRIBUTOR_GUIDE.md)
+- **Privacy model**: learner data is local-first; nothing is transmitted without explicit sign-in and synchronization. Details: [docs/guides/PRIVACY.md](docs/guides/PRIVACY.md).
+- **Vulnerability reports**: see [SECURITY.md](SECURITY.md) — please do not open public issues for security vulnerabilities.
 
 ## License
 
-MIT — see `LICENSE` and `THIRD_PARTY_NOTICES.md` for application and curriculum attribution requirements.
+[MIT](LICENSE) © AI Engineer OS contributors. Third-party attributions in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+---
+
+<div align="center">
+  <sub>If this project helps your learning journey, a star helps others discover it.</sub>
+</div>
