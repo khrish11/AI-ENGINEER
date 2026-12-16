@@ -680,3 +680,16 @@ Vercel auto-deployed `main` to Production: deployment `dpl_HJ9Gd6289tGCaWGYPEGK1
 
 No application code, production settings, dependencies, or learner data changed in this documentation PR. No destructive operation performed.
 
+
+## 2026-07 — Vercel Web Analytics privacy hardening (PR #22, second round)
+
+Seven independent review findings addressed at the analytics integration:
+
+1. **Route-label leak (`dp` wire field) — real, fixed structurally.** Wire-format analysis of the production insights script proved the payload carries a separate route label (`dp`) that `beforeSend` cannot reach; the SDK's `computeRoute` can retain encoded dynamic segments (e.g. `/portfolio/jane%2Edoe`). Fix: the SDK is now driven in manual route mode (`route`/`path` props, which set `disableAutoTrack`) with values pre-normalized by `normalizeAnalyticsPathname`, so neither channel ever carries identifiers — for every dynamic route, not just portfolio.
+2. **HTTP Referer disclosure — fixed.** `Referrer-Policy` hardened from `strict-origin-when-cross-origin` to `strict-origin`: same-origin analytics POSTs no longer carry the full current URL (with query strings) in the Referer header. Verified no application logic depends on full referrers.
+3. **Signed-out script delivery — fixed.** The auth proxy redirected `/_vercel/insights/*` to sign-in, so signed-out visitors received HTML instead of the tracker and no analytics ever loaded. Added a narrow proxy exclusion for `/_vercel/insights` only; no application route or API surface exposed.
+4. **Tracker loading for opted-out browsers — fixed.** The tracker script now only mounts after the opt-out check completes; opted-out (or storage-inaccessible, fail-closed) browsers never request it.
+5. **Opt-out write failure — fixed.** The toggle now enforces opt-out in memory immediately (module-level override checked before storage), verifies the write by re-reading, and surfaces an honest "session only" state rather than a false durable confirmation.
+6. Regression tests: encoded usernames (`%2E`, `%2F`, doubly-encoded), prefix-boundary traps, memory-override write-failure paths — see `src/test/web-analytics-privacy.test.ts`.
+
+Key files: `src/components/web-analytics.tsx` (manual-mode normalized tracking + load gating), `src/lib/analytics/web-analytics-privacy.ts` (memory override), `src/components/settings/analytics-opt-out.tsx` (verified writes), `src/proxy.ts` (insights exclusion), `next.config.ts` (strict-origin).

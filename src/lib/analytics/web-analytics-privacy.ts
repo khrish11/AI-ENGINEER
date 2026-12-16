@@ -81,7 +81,22 @@ export function redactAnalyticsEvent(
 }
 
 /**
- * Read the user opt-out flag from local storage.
+ * Session-scoped in-memory opt-out override.
+ *
+ * Set by the Settings → Privacy toggle the moment the learner opts out, so
+ * analytics is disabled immediately even if the storage write fails. The
+ * override only ever adds protection: `true` forces opt-out; `false` and
+ * `null` fall through to the stored preference.
+ */
+let memoryOptOutOverride = false;
+
+export function setAnalyticsOptOutMemoryOverride(optedOut: boolean): void {
+  memoryOptOutOverride = optedOut;
+}
+
+/**
+ * Read the user opt-out flag, considering the in-memory override first and
+ * then local storage.
  *
  * Returns `true` (treated as opted out) when storage is inaccessible or the
  * read fails — privacy checks that cannot complete fail closed, so no events
@@ -90,6 +105,9 @@ export function redactAnalyticsEvent(
 export function readAnalyticsOptOut(
   storage: Pick<Storage, "getItem"> | undefined
 ): boolean {
+  if (memoryOptOutOverride) {
+    return true;
+  }
   try {
     if (!storage) {
       return true;

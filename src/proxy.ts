@@ -43,7 +43,11 @@ export default auth(async (req) => {
     pathname.startsWith("/api/mcp") ||
     pathname.startsWith("/api/v1") ||
     pathname.startsWith("/portfolio") ||
-    pathname.startsWith("/api/portfolio/public");
+    pathname.startsWith("/api/portfolio/public") ||
+    // Vercel Web Analytics script and event endpoints: anonymous measurement
+    // traffic must reach the platform unchanged. Narrowly scoped — no
+    // application route or API surface is exposed by this exclusion.
+    pathname.startsWith("/_vercel/insights");
 
 
 

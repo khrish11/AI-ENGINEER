@@ -39,3 +39,12 @@ authentication tokens and personal learning information are never attached to
 analytics events; no custom events are used. Learners can opt out at any time
 in Settings → Privacy, or by setting the documented `va-disable` flag in
 browser local storage; opting out drops every event client-side.
+
+### Technical enforcement detail
+
+The analytics integration is hardened beyond the SDK defaults:
+
+- The tracker script is never downloaded for opted-out browsers — opt-out prevents loading rather than merely dropping events.
+- Dynamic route segments that could identify a person (such as public portfolio usernames, including percent-encoded forms) are normalized to placeholders before the SDK receives them, covering both the event URL and the route label.
+- The site-wide `Referrer-Policy` is `strict-origin`, so no request — including analytics beacons — ever carries your page URLs in HTTP Referer headers.
+- Opting out in Settings takes effect in memory immediately, even if browser storage is unavailable; the toggle reports honestly when a preference could not be persisted.

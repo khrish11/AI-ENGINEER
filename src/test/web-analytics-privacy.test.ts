@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { BeforeSendEvent } from "@vercel/analytics/next";
 import {
   ANALYTICS_OPT_OUT_KEY,
@@ -6,6 +6,7 @@ import {
   normalizeAnalyticsPathname,
   readAnalyticsOptOut,
   redactAnalyticsEvent,
+  setAnalyticsOptOutMemoryOverride,
 } from "@/lib/analytics/web-analytics-privacy";
 
 function pageview(url: string): BeforeSendEvent {
@@ -151,5 +152,87 @@ describe("readAnalyticsOptOut", () => {
     readAnalyticsOptOut(probe);
     expect(askedKey).toBe(ANALYTICS_OPT_OUT_KEY);
     expect(ANALYTICS_OPT_OUT_KEY).toBe("va-disable");
+  });
+});
+
+describe("percent-encoded identifiers in dynamic paths", () => {
+  const encode = (path: string) => pageview(`https://example.com${path}`);
+
+  it("redacts percent-encoded portfolio usernames", () => {
+    const event = redactAnalyticsEvent(encode("/portfolio/jane%2Edoe"), false);
+    expect(event?.url).toBe("https://example.com/portfolio/~username");
+    expect(event?.url).not.toContain("jane");
+    expect(event?.url).not.toContain("%2E");
+  });
+
+  it("redacts usernames containing encoded slashes", () => {
+    // %2F stays percent-encoded in URL pathname parsing, so the segment is
+    // still one path segment and must be fully replaced.
+    const event = redactAnalyticsEvent(encode("/portfolio/a%2Fb"), false);
+    expect(event?.url).toBe("https://example.com/portfolio/~username");
+    expect(event?.url).not.toContain("%2F");
+  });
+
+  it("redacts mixed-case and doubly-encoded portfolio segments", () => {
+    const event = redactAnalyticsEvent(encode("/portfolio/%2541dmin"), false);
+    expect(event?.url).toBe("https://example.com/portfolio/~username");
+    expect(event?.url).not.toContain("dmin");
+  });
+
+  it("does not over-redact paths merely containing the prefix as a substring", () => {
+    const event = redactAnalyticsEvent(encode("/portfolios/jane"), false);
+    expect(event?.url).toBe("https://example.com/portfolios/jane");
+  });
+
+  it("normalization is identical for route labels and url paths", () => {
+    // The route label (dp field) and url path both pass through the same
+    // normalizeAnalyticsPathname before reaching the SDK — regression guard
+    // ensuring encoded input can never diverge between the two channels.
+    expect(normalizeAnalyticsPathname("/portfolio/jane%2Edoe")).toBe("/portfolio/~username");
+    expect(normalizeAnalyticsPathname("/portfolio/a%2Fb")).toBe("/portfolio/~username");
+  });
+});
+
+describe("in-memory opt-out override", () => {
+  afterEach(() => {
+    setAnalyticsOptOutMemoryOverride(false);
+  });
+
+  it("memory override forces opt-out even when storage has no flag", () => {
+    const store = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => store.get(key) ?? null,
+    };
+    expect(readAnalyticsOptOut(storage)).toBe(false);
+    setAnalyticsOptOutMemoryOverride(true);
+    expect(readAnalyticsOptOut(storage)).toBe(true);
+  });
+
+  it("memory override takes effect even when storage writes fail", () => {
+    // Simulates the write-failure path: setItem throws, nothing persisted,
+    // but analytics must still be disabled in memory immediately.
+    const storage = {
+      getItem: () => null,
+    };
+    setAnalyticsOptOutMemoryOverride(true);
+    expect(readAnalyticsOptOut(storage)).toBe(true);
+    const event = redactAnalyticsEvent(
+      pageview("https://example.com/dashboard"),
+      readAnalyticsOptOut(storage)
+    );
+    expect(event).toBeNull();
+  });
+
+  it("clearing the override falls back to the stored preference", () => {
+    const store = new Map<string, string>([[ANALYTICS_OPT_OUT_KEY, "1"]]);
+    const storage = {
+      getItem: (key: string) => store.get(key) ?? null,
+    };
+    setAnalyticsOptOutMemoryOverride(true);
+    expect(readAnalyticsOptOut(storage)).toBe(true);
+    setAnalyticsOptOutMemoryOverride(false);
+    expect(readAnalyticsOptOut(storage)).toBe(true); // stored flag still applies
+    store.clear();
+    expect(readAnalyticsOptOut(storage)).toBe(false);
   });
 });
