@@ -1,36 +1,38 @@
 "use client";
 
 import { Analytics, type BeforeSendEvent } from "@vercel/analytics/next";
+import { redactAnalyticsEvent, readAnalyticsOptOut } from "@/lib/analytics/web-analytics-privacy";
 
 /**
  * Privacy-hardened Vercel Web Analytics wrapper.
  *
- * Vercel Web Analytics is cookieless and collects only page-view events
- * (path, referrer, device/browser/geo coarse data). This wrapper additionally
- * guarantees that no learner information can ever leave the device:
+ * The redaction policy lives in `@/lib/analytics/web-analytics-privacy` and is
+ * exhaustively unit-tested. Summary of the guarantees applied before any
+ * event leaves the browser:
  *
- * - All query parameters and hash fragments are stripped from every event,
- *   so callback URLs, OAuth parameters, or any future sensitive parameter
- *   can never be captured. Only the path of public curriculum structure
- *   and application surfaces remains.
- * - A user opt-out is honored through the documented `va-disable`
- *   localStorage flag.
+ * - Private routes (`/settings`, `/onboarding`) are never measured.
+ * - Identifiable dynamic segments (public portfolio usernames) are
+ *   normalized to placeholders.
+ * - All query parameters and hash fragments are stripped.
+ * - Malformed input and inaccessible storage fail closed — no event is sent.
+ * - The learner-facing opt-out in Settings → Privacy (documented `va-disable`
+ *   flag) drops every event.
  * - No custom events are tracked anywhere in the application: learner
  *   records, notes, progress and personal learning data live in IndexedDB
  *   and are never attached to analytics events.
  */
-function redactEvent(event: BeforeSendEvent): BeforeSendEvent | null {
-  if (typeof localStorage !== "undefined" && localStorage.getItem("va-disable")) {
+function beforeSend(event: BeforeSendEvent): BeforeSendEvent | null {
+  try {
+    const optedOut = readAnalyticsOptOut(
+      typeof localStorage === "undefined" ? undefined : localStorage
+    );
+    return redactAnalyticsEvent(event, optedOut);
+  } catch {
+    // Fail closed: if the privacy pipeline itself fails, drop the event.
     return null;
   }
-
-  const url = new URL(event.url);
-  url.search = "";
-  url.hash = "";
-
-  return { ...event, url: url.toString() };
 }
 
 export function WebAnalytics() {
-  return <Analytics beforeSend={redactEvent} />;
+  return <Analytics beforeSend={beforeSend} />;
 }

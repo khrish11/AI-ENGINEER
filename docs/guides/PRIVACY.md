@@ -20,11 +20,22 @@ accounts are external and are never implied to be deleted by this application.
 ## Usage analytics
 
 The production deployment uses Vercel Web Analytics, a cookieless page-view
-measurement service. It records only the page path, referrer, and coarse
-device/browser/country data. Before any event leaves the browser, all query
-parameters and hash fragments are stripped (`src/components/web-analytics.tsx`),
-so callback URLs and parameters are never captured. Learner records, notes,
-progress, study sessions, quiz answers, authentication tokens and personal
-learning information are never attached to analytics events; no custom events
-are used. Learners can opt out entirely by setting the `va-disable` flag in
-browser local storage.
+measurement service. The redaction policy in `src/lib/analytics/web-analytics-privacy.ts`
+is unit-tested and applied to every event before it leaves the browser:
+
+- Private routes are never measured: `/settings` (account, API keys, data
+  management) and `/onboarding` (personal goals and availability) are excluded
+  entirely.
+- Identifiable dynamic segments are normalized: public portfolio URLs are
+  recorded as `/portfolio/~username` rather than the real username.
+- All query parameters and hash fragments are stripped, so callback URLs,
+  OAuth parameters and any future sensitive parameter can never be captured.
+- Malformed input and inaccessible browser storage fail closed: no event is
+  transmitted when the privacy checks cannot complete.
+
+Only the redacted page path, referrer, and coarse device/browser/country data
+is measured. Learner records, notes, progress, study sessions, quiz answers,
+authentication tokens and personal learning information are never attached to
+analytics events; no custom events are used. Learners can opt out at any time
+in Settings → Privacy, or by setting the documented `va-disable` flag in
+browser local storage; opting out drops every event client-side.

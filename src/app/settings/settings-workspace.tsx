@@ -36,6 +36,7 @@ import type { MergeSummary } from "@/lib/progress/merge";
 import { useSyncStatus } from "@/hooks/useSyncStatus";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ApiKeysSection } from "@/components/settings/api-keys-section";
+import { AnalyticsOptOut } from "@/components/settings/analytics-opt-out";
 import { useConflicts } from "@/hooks/useConflicts";
 import {
   Layers3,
@@ -849,6 +850,7 @@ export function SettingsWorkspace({ destination, initialTab = "account" }: { des
                     No hardware, browser, IP, or screen fingerprinting is used.
                   </p>
                 </div>
+                <AnalyticsOptOut />
               </CardContent>
             </Card>
           </TabsContent>
